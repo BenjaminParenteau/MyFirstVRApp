@@ -1,6 +1,7 @@
 using HighStakes.Environment;
 using TMPro;
 using UnityEngine;
+using UnityEngine.XR;
 
 namespace HighStakes.UI
 {
@@ -19,6 +20,8 @@ namespace HighStakes.UI
         [SerializeField] TMP_Text moveLabel;
         [SerializeField] TMP_Text turnLabel;
         [SerializeField] TMP_Text noteText;
+        [Tooltip("The 'which stick does what' line on the title hologram; follows the MOVE choice.")]
+        [SerializeField] TMP_Text controlsText;
 
         ComfortSettings settings;
 
@@ -65,6 +68,7 @@ namespace HighStakes.UI
             turnLabel.text = SettingsLogic.Label(choices, SettingsLogic.Turn);
             noteText.text = pressed >= 0 ? SettingsLogic.Describe(choices, pressed)
                 : "Choose how you move and turn, then press START NIGHT.";
+            if (controlsText != null) controlsText.text = SettingsLogic.HowToMove(choices, XRSettings.isDeviceActive);
         }
     }
 }

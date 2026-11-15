@@ -59,6 +59,23 @@ namespace HighStakes.UI
             }
         }
 
+        /// <summary>
+        /// Which stick does what with the current MOVE choice, two lines, for first-time VR players on the start screen.
+        /// Mirrors the rig (ComfortSettings): the right stick always teleports (push forward) and turns (left / right);
+        /// the left stick walks with MOVE: SMOOTH and teleports too with MOVE: TELEPORT. With no headset it names the
+        /// XR Interaction Simulator keys instead (docs/SimulatorControls.md).
+        /// </summary>
+        public static string HowToMove(ComfortChoices c, bool headset)
+        {
+            if (headset)
+                return c.SmoothMove
+                    ? "LEFT STICK: WALK\nRIGHT STICK: PUSH FORWARD TO TELEPORT, LEFT / RIGHT TO TURN"
+                    : "EITHER STICK: PUSH FORWARD, AIM THE ARC, RELEASE TO TELEPORT\nRIGHT STICK: LEFT / RIGHT TO TURN";
+            return c.SmoothMove
+                ? "[ THEN HOLD I J K L: WALK\n] THEN HOLD I: AIM, RELEASE TO TELEPORT   J / L: TURN"
+                : "[ OR ] THEN HOLD I: AIM, RELEASE TO TELEPORT\n] THEN J / L: TURN";
+        }
+
         /// <summary>True when the row's choice is the "on" or "more comfortable" one; shown as the row's tick.</summary>
         public static bool IsOn(ComfortChoices c, int row)
         {

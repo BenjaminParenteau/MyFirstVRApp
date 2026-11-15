@@ -11,7 +11,8 @@ using static TableKit;
 
 /// <summary>
 /// Adds the start screen and the comfort settings to MVP_Main: a ComfortSettings object, and a small dark lobby at the
-/// casino's start (floor, invisible rail, title hologram, console table with MOVE / TURN / START NIGHT / QUIT) whose
+/// casino's start (floor, invisible rail, title hologram, console table with MOVE / TURN / START NIGHT / QUIT, and a
+/// line on the hologram saying which stick does what) whose
 /// StartScreen tells SceneFlow when to load the casino. Re-running replaces both. WorldBuilder.BuildMain calls
 /// <see cref="AddTo"/> too, so rebuilding MVP_Main keeps them.
 /// </summary>
@@ -76,6 +77,9 @@ public static class StartScreenBuilder
         Line(board, "Subtitle", 0.68f, 0.07f, 3f, Color.white, "ONE NIGHT AT THE MERIDIAN");
         Part(edge, board, "Rule", PrimitiveType.Quad, new Vector3(0f, 0.6f, -0.001f), new Vector3(1.4f, 0.004f, 1f), false, false);
         Line(board, "Story", 0.48f, 0.06f, 2.4f, Color.white, "Win at the tables. Follow the Guide. Take the Ledger. Get out.");
+        // Which stick does what (StartScreen fills it in and keeps it in step with the MOVE choice), so a first-time
+        // player can move without being told; two lines between the story and the button hint.
+        var controls = Line(board, "Controls", 0.335f, 0.12f, 2.2f, kit.accentCyan, SettingsLogic.HowToMove(SettingsLogic.Default, true));
         Line(board, "HowTo", 0.2f, 0.05f, 2f, kit.accentCyan, "Point at a button and pull the trigger to press it.");
 
         // Console table: the two comfort choices, START NIGHT and QUIT, pressed like any table button.
@@ -104,6 +108,7 @@ public static class StartScreenBuilder
         SetRef(screen, "moveLabel", moveLabel);
         SetRef(screen, "turnLabel", turnLabel);
         SetRef(screen, "noteText", note);
+        SetRef(screen, "controlsText", controls);
         UnityEventTools.AddPersistentListener(move.Pressed, screen.ToggleMove);
         UnityEventTools.AddPersistentListener(turn.Pressed, screen.ToggleTurn);
         UnityEventTools.AddPersistentListener(startButton.Pressed, screen.StartNight);
@@ -123,10 +128,11 @@ public static class StartScreenBuilder
         go.AddComponent<BoxCollider>().size = size;
     }
 
-    static void Line(Transform board, string name, float y, float height, float maxSize, Color color, string text)
+    static TextMeshPro Line(Transform board, string name, float y, float height, float maxSize, Color color, string text)
     {
         var line = Text(board, name, new Vector3(0f, y, -0.002f), Quaternion.identity, new Vector2(2f, height), 0.1f, maxSize, color);
         line.text = text;
         line.fontStyle = FontStyles.Bold;
+        return line;
     }
 }

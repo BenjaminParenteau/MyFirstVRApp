@@ -37,6 +37,52 @@ namespace HighStakes.UI.Tests
         }
 
         [Test]
+        public void HowToMove_Default_LeftStickWalksRightStickTeleportsAndTurns()
+        {
+            var line = SettingsLogic.HowToMove(SettingsLogic.Default, headset: true);
+
+            StringAssert.Contains("LEFT STICK: WALK", line);
+            StringAssert.Contains("RIGHT STICK", line);
+            StringAssert.Contains("TELEPORT", line);
+            StringAssert.Contains("TURN", line);
+        }
+
+        [Test]
+        public void HowToMove_Teleport_NeverSaysWalk()
+        {
+            var teleport = SettingsLogic.Toggle(SettingsLogic.Default, SettingsLogic.Move);
+
+            foreach (bool headset in new[] { true, false })
+            {
+                var line = SettingsLogic.HowToMove(teleport, headset);
+                StringAssert.DoesNotContain("WALK", line);
+                StringAssert.Contains("TELEPORT", line);
+                Assert.AreNotEqual(SettingsLogic.HowToMove(SettingsLogic.Default, headset), line);
+            }
+        }
+
+        [Test]
+        public void HowToMove_IgnoresTurnVignetteAndSeated()
+        {
+            var c = SettingsLogic.Default;
+            var others = SettingsLogic.Toggle(SettingsLogic.Toggle(SettingsLogic.Toggle(c, SettingsLogic.Turn), SettingsLogic.Vignette), SettingsLogic.Seated);
+
+            Assert.AreEqual(SettingsLogic.HowToMove(c, true), SettingsLogic.HowToMove(others, true));
+        }
+
+        [Test]
+        public void HowToMove_Simulator_NamesKeysNotSticks()
+        {
+            foreach (var c in new[] { SettingsLogic.Default, SettingsLogic.Toggle(SettingsLogic.Default, SettingsLogic.Move) })
+            {
+                var line = SettingsLogic.HowToMove(c, headset: false);
+                StringAssert.DoesNotContain("STICK", line);
+                StringAssert.Contains("I", line);
+                StringAssert.Contains("J / L", line);
+            }
+        }
+
+        [Test]
         public void EveryRow_HasALabelAndADescription()
         {
             for (int row = 0; row < SettingsLogic.Rows; row++)
