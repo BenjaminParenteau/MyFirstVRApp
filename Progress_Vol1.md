@@ -86,7 +86,7 @@ The protocol, the script, the per-tester sheet and both rounds' result tables li
 | GDD: user testing results + iterations | D | ⬜ (tables in place, results pending) |
 | Individual video — Zachary Scheer, link in GDD | Zachary | ⬜ |
 | Individual video — Ashton Calkins, link in GDD | Ashton | ⬜ |
-| Individual video — Pakrinha Sim, link in GDD | Pakrinha | ⬜ |
+| Individual video — Pakrinha Sim, link in GDD | Pakrinha | ✅ link in the GDD team table (2026-11-15) |
 | Individual video — Benjamin Parenteau, link in GDD | Benjamin | ⬜ |
 | Rubric reviewed and GDD checked against it | All | ⬜ |
 
@@ -351,6 +351,8 @@ Format: `- YYYY-MM-DD · <what changed> (<commit or branch>)`
 - 2026-10-15 · Added a compact bar float PIN pad at the MVP_Casino bar: tilted brass/black housing, high-contrast keys, a closeout-slip clue and a one-time $500 session bonus through IChipWallet. Replaces the earlier recipe concept. Includes a prefab builder, reward/revisit checks and a passing live keypad Play check; headset reach/performance review remains pending.
 
 ### Slot C log
+
+- 2026-11-15 · GDD: wrote the Testing Status section under Comfort Settings (what the play check and tests have verified, what is built but not yet tried by a person, what comes next) with three figures: the start screen's new controls hint, the locomotion play check PASS (12), and a tested / untested / not-started overview. Recorded the Milestone 4 individual video; new link replaces the old one in the GDD team table. (slot-c/how-to-move)
 
 - 2026-11-15 · First-time "how to move" line (Milestone 4, Slot C item): the start screen's title hologram now says which stick does what — `LEFT STICK: WALK` / `RIGHT STICK: PUSH FORWARD TO TELEPORT, LEFT / RIGHT TO TURN` — and switches the moment MOVE is pressed (TELEPORT: either stick teleports, nothing says walk). With no headset it names the simulator keys instead (`[` / `]` + `I J K L`), same `XRSettings.isDeviceActive` rule as the pickup prompt. Pure `SettingsLogic.HowToMove` + 4 EditMode tests; `StartScreen.controlsText`; `StartScreenBuilder` adds the `Controls` line between the story line and the trigger hint. Re-ran **Build Start Screen + Comfort Settings** on `MVP_Main` (only change: the new `Controls` object; the diff is big because the lobby is rebuilt with new ids). **Verified headlessly:** 307 EditMode tests, 306 pass, 0 fail, 1 skipped by design; **Run Locomotion Play Check** PASS: 12 checks. **Not yet verified:** how the two lines read in the headset. (slot-c/how-to-move)
 
