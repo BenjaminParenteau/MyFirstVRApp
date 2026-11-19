@@ -1,5 +1,6 @@
 using System;
 using HighStakes.Core;
+using HighStakes.Environment.Audio;
 using UnityEngine;
 using UnityEngine.XR;
 
@@ -73,6 +74,8 @@ namespace HighStakes.Dialogue
             if (line.clip != null && earpiece != null)
             {
                 earpiece.clip = line.clip;
+                // He keeps his own source (subtitle timing reads it), so match the VOICE bus by hand.
+                earpiece.volume = Soundscape.GetBusVolume(SoundBus.Voice);
                 earpiece.Play();
                 clipSeconds = line.clip.length;
             }
