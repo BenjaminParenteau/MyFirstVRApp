@@ -107,10 +107,64 @@ What changed between the rounds, and why: _(filled in after round 1; each change
 
 ### Sound Design
 
-- **Background Music:** A low, moody lounge score on the main floor; the music thins out and grows tenser in the back-of-house corridors; near-silence in the vault, broken only by a faint tone as the passcode is entered.
-- **Ambient Sounds:** Clinking chips, shuffling cards, murmured conversation, and a spinning roulette wheel on the floor; footsteps and distant guard radio chatter in the corridors; a low electrical hum in the vault.
-- **Interactive Sound Effects:** Cards dealing, chips stacking, the roulette ball settling, a keycard beep at doors, footsteps that shift pitch with movement speed, and a rising suspicion cue when the Pit Boss's attention increases.
-- **Security audio (Slot B).** Directional reader beacons, lock feedback and equipment loops help players locate doors and machinery. Keypad digits have fixed pentatonic pitches and the vault speaks each accepted digit in blackout mode. The breaker, CCTV, tape deck, printer, drawers and lockdown alarm give the player feedback at the device.
+The game is played as much by ear as by eye. There is no music-and-effects layer bolted on at the end: the building has a voice of its own, every interaction is audible where it happened, and there is a whole mode in which sound is the only thing the player has. Standards and the spatial defaults: [StyleGuide §11](StyleGuide.md#11-audio-and-soundscape).
+
+**How it is put together.** Sound is one system with four authors. Every sound is played from code through a single `Soundscape` component — one line, from the file that owns the moment — and **no sound object is ever placed in a scene**; looping emitters (chandeliers, air handling, dripping pipes, the street outside the glass) are attached when an area loads, by the same builder that generated the thing making the noise. There are four buses — Music, Ambience, SFX and Voice — each with a volume the player controls, and no central list of sounds: each author owns a cue set in their own content folder, discovered at load, with cue ids namespaced so two authors cannot collide. A validator (**Audio > Validate Cues**) fails on a duplicate id, an id outside its owner's namespace, a 3D cue with no distances, a missing clip or a breach of the memory budget.
+
+Every clip in the game is **synthesised** from a shared Python library rather than licensed or recorded — the same way every texture in the project was made — so nothing is placeholder, everything is ours, and any sound can be re-rendered with one parameter changed.
+
+| Slot | Area | Built |
+|---|---|---|
+| **D (Zach)** | The system, the world, the blackout mode | ✅ The audio system, the spatial defaults, the validator, five music beds, five room tones, footsteps across five surfaces, doors, fast travel, runtime emitters, and the blackout mode |
+| **B (Ashton)** | Locks, security, back of house | ✅ 47 cues: readers, bolts, heavy doors, drawers, the wire panel, CCTV hum and static, the tape deck, printer, breaker, vault door and hum, lockdown alarm, pickups — plus ten per-digit keypad tones so the vault code can be entered by pitch, and the vault speaking each accepted digit in the dark |
+| **A (Ben)** | The games | ⬜ Chips, cards, the wheel and ball, dice, Plinko, Mines, the cashier cage, win and loss stings — each table identifiable by ear, every repeated sound with variants |
+| **C (Pak)** | Voice, interface, the mix | ⬜ The Guide's real voice replacing the placeholder lines, UI and notebook sound, the AUDIO settings page, the blackout Guide line set — and the creative lead on the overall mix |
+
+**Background music.** Five beds, crossfaded as the player moves between areas rather than cut. A warm low lounge score on the casino floor and in the VIP lounge — brushed kit, no melody you would notice twice, because a tune the player can hum becomes tiring across a long session. Thin and airless in the back of house: one sustained note and a pulse. Near-silence in the vault — a single low tone and mostly room. A proper tune in the lobby, the one place it is allowed. And in the blackout, almost nothing: **dropping the music is the effect.**
+
+**Ambient sound.** One room tone per area, and the design rule is that **each must be identifiable within two seconds with your eyes shut** — because in the blackout that is literally the map. The casino floor is busy and mid-heavy with slot sparkle on top; the VIP lounge is the same building, quieter, and obviously a bigger, softer room; the hallway is the floor heard through a wall, with the top end gone; the back of house has no crowd at all, just air handling and a fluorescent strip; the vault is one deep hum and nothing else; and the street is heard through the entrance glass, falling away as the player walks in. On top of the beds, the things that hum and rattle are positioned emitters you can walk towards.
+
+**Interactive sound effects.** Roughly sixty cues, each authored by whoever owns the interaction that fires it. Anything that fires often has three or four variants plus pitch variation, so nothing repeats identically — a single clip played fifty times a session sounds like a machine. **Footsteps** are the clearest example of the approach: they are paced by the distance the player has actually travelled rather than by a timer, alternate left and right of the direction of travel, and pick their sound from what is under the player's feet — carpet, wood, concrete, tile or metal — so crossing from the casino carpet onto back-of-house concrete is audible without looking down.
+
+**Spatial audio.** Every sound that belongs to the world is positioned in 3D and attenuates with distance, on one set of project-wide defaults rather than per-sound guesswork: logarithmic rolloff, a minimum distance that stops a prop becoming painful when the player leans into it, doppler disabled (doppler on a teleporting player is nausea rather than realism), and a spread that widens close up so a nearby sound does not collapse into one ear. The deliberate exceptions are the sounds that are not in the room: the interface, the Guide's earpiece, the player's own breathing and their own sonar click are all centred, because an earpiece that pans when you turn your head stops being an earpiece. The Pit Boss is 3D for the opposite reason — you should be able to hear which way he is. True binaural rendering (HRTF) is a deliberate deferral rather than an omission, recorded with its reasoning in `Progress_Vol1.md` under Decisions; everything above works either way, and the system is already configured so that enabling it is a settings change rather than a rebuild.
+
+#### The blackout mode
+
+**The environment goes completely dark, and the player navigates, acts and orients by sound alone.**
+
+It is the heist's own power cut. Pulling the breaker in the security office kills the lights across the back of house, and the player crosses to the vault by ear — the darkness is something they *chose and caused*, on the route they were already taking. There is also a **BLACKOUT RUN**: the same mode as a scored, replayable challenge, so a player (or a grader) can be inside the feature within seconds of putting the headset on.
+
+**Going dark properly.** Every area in the game is lightmapped, which means switching off lights leaves all the baked light exactly where it was and the room stays visible. So the mode takes the lot: the realtime lights, the baked lightmaps, ambient light and its mode, the skybox, the reflection probes and the camera's clear colour, re-darkening each new area the player walks into while the power is out. Anything that glows — monitors, slot cabinets, the wrist display, the notebook — switches itself off, because a single lit surface breaks the whole illusion. **Restoration is treated as the dangerous half:** every value is captured before it is touched and put back exactly, and an automated check walks the building, enters the blackout, confirms it is genuinely dark and then confirms every lighting value came back — because a blackout that fails to restore leaves the casino permanently dark, which is a game-over bug rather than a glitch.
+
+**Hearing in the dark.** Four things give the player a picture:
+
+- **Footsteps** tell them they are moving, how fast, and what they are crossing. This is the foundation; everything else is built on knowing your own motion.
+- **A sonar ping** — the player's own click. Press a button and a fan of rays goes out from the head; each surface answers with a return delayed by the real speed of sound over the distance, pitched by how far away it is, and timbred by what it is made of, so carpet swallows a ping and concrete rings. It has a cooldown on purpose: without one, the optimal play is to hold the button down and rebuild sight.
+- **A proximity tone** that rises as geometry closes in — the difference between groping and navigating. Kept subtle rather than an alarm, because a sharp warning beep in VR makes people stop moving entirely.
+- **Audio beacons** on the things worth reaching. A beacon is a **bearing, never a route**: it ticks faster as the player faces it, so "which way is out" becomes something you can hear yourself getting right. The Guide is under the same rule — he may describe the room, but the moment he says "turn left now" the mode stops being about sound and becomes about following instructions.
+
+**And the player's own breathing**, which does a job nothing else does: in the dark a VR player loses all sense of their own body — no hands in view, no horizon, no floor — and their breath gives it back. It quickens when they are pressed into a corner or have just walked into something, and settles when they find open space, reporting how the run is going with no words and no numbers. It is capped so it can never mask what the player is straining to hear, and it can be switched off.
+
+**Acting without sight, not just moving.** The mode would be hollow if the player could navigate but not *do* anything, so the things they need in the dark answer by ear: the vault keypad gives each digit its own pitch and the vault speaks back each accepted digit, so the passcode can be entered blind. The Guide — the one character in this game who never had a body — becomes the player's only interface, which is the payoff of having written him as a voice from the start.
+
+**The scored run.** Objectives, a clock, wall bumps and ping use all feed one score and a rank, from HEARD up to GHOST. Pings cost a little so that spamming the sonar into a solid picture of the room is not the winning strategy. The Guide escalates if the player is stuck — the first silence is long on purpose, because *being lost is the mode*, and rescuing them early removes the thing they came for. The course is generated from the floor the player can actually reach, so a run works anywhere in the building and no objective can end up inside a wall.
+
+**Accessibility.** The blackout started as a design feature and turned into something more useful than that. Because the game had to be made fully playable by ear, the same cues exist in the lit game as an opt-in **SOUND CUES** setting: readers, doors, objectives and interactive machinery announce themselves audibly and positionally, and the keypad's per-digit pitches mean a passcode can be entered without reading it. That makes *High Stakes* substantially playable by a low-vision player — not as a separate accessibility mode built on the side, but because the navigation layer the blackout required is the same one a player with limited sight needs. The comfort settings from the movement work (seated mode, snap turning, the vignette) and the four independent volume buses are part of the same picture: every player sets the game to suit themselves rather than being asked to tolerate it.
+
+#### Audio user testing
+
+Round 3 is audio-specific, on the Quest 3 build, with five or more testers, at least three from outside the team, and at least one who has not played the game before — the room-tone test is worthless on anyone who already knows the building by sight. Every session is run on headphones: the headset's own speakers roll off the low end, which is where most of our room tones live. The structure is a listening pass first (four rooms, eyes closed, twenty seconds each, "what kind of room are you in?"), then the lit game on the same twelve-minute script as rounds 1 and 2 so the comfort numbers stay comparable, then the blackout with the tester thinking aloud. Stomach is rated 1–5 after each crossing **and again after the dark**, because people move differently when they cannot see and that interacts with everything the movement work tuned. Full protocol, sheets and results: [UserTesting.md](UserTesting.md).
+
+| Measure | Round 3 |
+|---|---|
+| Room tones identified with eyes closed | _(pending)_ |
+| Finished the blackout run unaided | _(pending)_ |
+| Average nausea: lit / in the dark | _(pending)_ |
+| Footsteps "felt like mine" (1–5) | _(pending)_ |
+| Mentioned footsteps unprompted (a bad sign) | _(pending)_ |
+| Anything too loud or masking something else | _(pending)_ |
+
+What changed because of round 3: _(filled in after the sessions; each change is logged under Decisions in `Progress_Vol1.md` as `Playtest R3 → change`)_.
 
 ## Project Plan
 

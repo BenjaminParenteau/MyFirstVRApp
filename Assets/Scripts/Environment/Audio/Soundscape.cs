@@ -334,6 +334,20 @@ namespace HighStakes.Environment.Audio
             if (Instance != null) Instance.blackout = on;
         }
 
+        /// <summary>Cue id of the music bed now playing, or null. For the play check.</summary>
+        public static string CurrentMusicBed => Instance != null && Instance.music != null ? Instance.music.CueId : null;
+
+        /// <summary>Cue id of the room tone now playing, or null. For the play check.</summary>
+        public static string CurrentAmbienceBed =>
+            Instance != null && Instance.ambience != null ? Instance.ambience.CueId : null;
+
+        /// <summary>True when a music bed is actually running a clip rather than merely selected.</summary>
+        public static bool MusicAudible => Instance != null && Instance.music != null && Instance.music.IsAudible;
+
+        /// <summary>True when a room tone is actually running a clip rather than merely selected.</summary>
+        public static bool AmbienceAudible =>
+            Instance != null && Instance.ambience != null && Instance.ambience.IsAudible;
+
         /// <summary>True if a cue with this id was discovered. For play checks and the validator.</summary>
         public static bool Has(string cueId)
             => Instance != null && !string.IsNullOrEmpty(cueId) && Instance.cues.ContainsKey(cueId);
@@ -429,9 +443,16 @@ namespace HighStakes.Environment.Audio
             AudioSource Current => aIsCurrent ? a : b;
             AudioSource Previous => aIsCurrent ? b : a;
 
+            /// <summary>Cue id of the bed now playing, or null. For the play check and the Inspector.</summary>
+            internal string CueId { get; private set; }
+
+            /// <summary>True while this bed is actually running a clip.</summary>
+            internal bool IsAudible => Current != null && Current.isPlaying && Current.clip != null;
+
             internal void PlayBed(SoundCue cue, float crossfade)
             {
                 var clip = cue != null ? cue.ClipAt(0) : null;
+                CueId = cue != null ? cue.id : null;
                 if (Current.clip == clip && Current.isPlaying) return;      // already the right bed
 
                 aIsCurrent = !aIsCurrent;
