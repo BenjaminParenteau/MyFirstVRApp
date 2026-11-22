@@ -115,12 +115,18 @@ def fade(sig: np.ndarray, dur: float = 0.01) -> np.ndarray:
 # ---------------------------------------------------------------------------
 
 def lowpass(sig: np.ndarray, cutoff: float) -> np.ndarray:
-    """One-pole low-pass. Rounds off harshness; the main tool for making something sound distant or muffled."""
+    """One-pole low-pass. Rounds off harshness; the main tool for making something sound distant or muffled.
+
+    The filter state starts at the first sample rather than at zero. Starting from zero made the output ramp up
+    to its steady value over the first few samples, which on a looping bed is a step at the loop point — it put
+    a 0.033 tick at the head of the vault room tone (peak 0.16) that survived `loopable()`, because `save_wav`'s
+    stereo path filters the right channel after the loop has been made seamless.
+    """
     if cutoff >= SR / 2:
         return sig
     a = math.exp(-2.0 * math.pi * cutoff / SR)
     out = np.empty_like(sig)
-    prev = 0.0
+    prev = float(sig[0]) if len(sig) else 0.0
     for i, x in enumerate(sig):
         prev = (1.0 - a) * x + a * prev
         out[i] = prev
@@ -174,10 +180,19 @@ def tone(freq: float, dur: float, kind: str = "sine", detune: float = 0.0) -> np
 
 
 def sweep(f0: float, f1: float, dur: float, kind: str = "sine") -> np.ndarray:
-    """A tone gliding from f0 to f1 — rising alarms, falling power-downs, sonar pings."""
+    """A tone gliding from f0 to f1 — rising alarms, falling power-downs, sonar pings.
+
+    Falling sweeps (f1 < f0) were broken until 2026-11-22: the old `log(max(k, 1.0000001))` guard clamped the
+    denominator to ~1e-7 whenever k < 1, which multiplied the instantaneous frequency by ~2e7 and rendered every
+    downward sweep as a constant ~12 kHz aliasing screech rather than a falling tone. The guard only needs to
+    cover f1 == f0 (k == 1), so that case is now handled on its own and log(k) is used as-is otherwise.
+    """
     tt = t(dur)
     k = (f1 / f0) ** (1.0 / max(dur, 1e-6))
-    ph = 2.0 * math.pi * f0 * (k ** tt - 1.0) / math.log(max(k, 1.0000001))
+    if abs(k - 1.0) < 1e-9:
+        ph = 2.0 * math.pi * f0 * tt                                    # f1 == f0: just a tone
+    else:
+        ph = 2.0 * math.pi * f0 * (k ** tt - 1.0) / math.log(k)
     return np.sin(ph) if kind == "sine" else np.sign(np.sin(ph))
 
 
@@ -339,6 +354,11 @@ def save_wav(path: str | Path, sig: np.ndarray, stereo: bool = False, width: flo
 
     `stereo=True` fakes width by delaying and tilting one channel — fine for a non-positioned bed, and never
     use it for a 3D cue (Unity spatialises from mono, so stereo there is double the memory for nothing).
+
+    The delay is a *circular* shift. Until 2026-11-22 it zero-padded instead, which left 5 ms of silence at the
+    head of the right channel and, worse, meant the right channel's end no longer matched its start — so every
+    looping stereo bed clicked in one ear once per cycle, even though `loopable()` had made the mono signal
+    seamless. Rolling keeps both channels loop-continuous.
     """
     out = normalize(np.asarray(sig, dtype=np.float64)) if norm else np.asarray(sig, dtype=np.float64)
     p = Path(path)
@@ -348,7 +368,7 @@ def save_wav(path: str | Path, sig: np.ndarray, stereo: bool = False, width: flo
 
     if stereo:
         d = seconds(width * 0.02)
-        right = np.concatenate([np.zeros(d), out[:-d]]) if d and d < len(out) else out
+        right = np.roll(out, d) if d and d < len(out) else out
         frames = np.stack([out, lowpass(right, 9000.0)], axis=1)
         frames = normalize(frames) if norm else frames
         channels = 2

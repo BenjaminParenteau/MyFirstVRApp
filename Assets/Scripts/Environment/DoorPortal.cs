@@ -41,6 +41,7 @@ namespace HighStakes.Environment
         static float s_blockedUntil;
         static float s_nextOriginSearch;
         static XROrigin s_origin;
+        static bool s_doorTravel;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -49,6 +50,7 @@ namespace HighStakes.Environment
             s_blockedUntil = 0f;
             s_nextOriginSearch = 0f;
             s_origin = null;
+            s_doorTravel = false;
         }
 
         public void SetLocked(bool value) => locked = value;
@@ -84,17 +86,33 @@ namespace HighStakes.Environment
             if (TryGetArrival(targetId, out var arrivalPoint))
             {
                 s_blockedUntil = Time.time + Cooldown;
+                // Heard at the door the player is leaving, before they are moved away from it.
+                Audio.Soundscape.PlayAt("env.door.open", transform.position);
                 Teleport(origin, arrivalPoint.position, arrivalPoint.rotation);
+                StartCoroutine(ShutBehind(arrivalPoint.position));
                 return;
             }
             // The target lives in another scene: SceneFlow fades out, swaps scenes and calls MoveRig.
             if (!string.IsNullOrEmpty(targetScene) && SceneFlow.Instance != null && SceneFlow.Instance.Go(targetScene, targetId))
             {
                 s_blockedUntil = float.MaxValue; // until MoveRig
+                s_doorTravel = true;            // so the door is heard shutting on the far side, after the swap
+                Audio.Soundscape.PlayAt("env.door.open", transform.position);
                 return;
             }
             Debug.LogWarning($"[DoorPortal] '{portalId}' leads to '{targetId}' in '{targetScene}', which isn't loaded. Play from MVP_Main to walk between scenes.", this);
             s_blockedUntil = Time.time + 2f;
+        }
+
+        /// <summary>
+        /// The door shutting behind the player, a beat after they step through. Firing it in the same frame as
+        /// the open reads as one double-thud rather than as a door; the cross-scene path gets this for free
+        /// because the scene swap already takes longer than this.
+        /// </summary>
+        System.Collections.IEnumerator ShutBehind(Vector3 where)
+        {
+            yield return new WaitForSeconds(0.45f);
+            Audio.Soundscape.PlayAt("env.door.close", where);
         }
 
         internal static bool TryGetArrival(string id, out Transform arrivalPoint)
@@ -109,6 +127,12 @@ namespace HighStakes.Environment
             s_blockedUntil = Time.time + Cooldown;
             var origin = FindFirstObjectByType<XROrigin>();
             if (origin != null) Teleport(origin, arrivalPoint.position, arrivalPoint.rotation);
+
+            // Only a door shuts. SceneFlow also routes fast travel and the start screen through here, and both
+            // have their own arrival cue, so the flag is what keeps a door sound off them.
+            if (!s_doorTravel) return;
+            s_doorTravel = false;
+            Audio.Soundscape.PlayAt("env.door.close", arrivalPoint.position);
         }
 
         /// <summary>Re-arms the doors after a scene change that found no arrival point.</summary>

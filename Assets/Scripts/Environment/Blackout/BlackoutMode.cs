@@ -94,6 +94,21 @@ namespace HighStakes.Environment.Blackout
             if (Instance != null) Instance.wantDark = false;
         }
 
+        /// <summary>
+        /// Enter the blackout from the component's gear menu in Play mode, without the back-room puzzle chain.
+        /// <para>
+        /// This exists because the two designed ways in are a breaker deep in the security office and a start
+        /// screen row that is still Slot C's to add, which makes the headline feature of the milestone awkward
+        /// to even look at. It is a developer affordance, not a third way in: it does nothing in a build, since
+        /// a context menu only exists in the Editor.
+        /// </para>
+        /// </summary>
+        [ContextMenu("Blackout: go dark")]
+        void ContextBegin() => Begin("editor");
+
+        [ContextMenu("Blackout: restore power")]
+        void ContextEnd() => End();
+
         // ---------------------------------------------------------------- lifecycle
 
         void Awake()

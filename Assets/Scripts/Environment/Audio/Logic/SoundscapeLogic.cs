@@ -164,8 +164,18 @@ namespace HighStakes.Environment.Audio
             // The blackout's two "inside the player" cues: the sonar click they make themselves, and their own
             // breathing. Both must stay centred when the head turns — everything else in dark. is in the room.
             if (cueId.StartsWith("dark.breath", StringComparison.Ordinal)) return false;
-            if (cueId == "dark.sonar.ping") return false;
+            if (cueId.StartsWith("dark.sonar.ping", StringComparison.Ordinal)) return false;
             return true;
         }
+
+        /// <summary>
+        /// Cues whose id cannot decide whether they should be positioned, so the validator must not warn either
+        /// way. <c>amb.</c> is the only one, and it is genuinely ambiguous: a room tone is a 2D bed covering a
+        /// whole area, while the street heard through the entrance glass is a 3D emitter you walk away from.
+        /// Both are correct, so warning on namespace alone marked all six room tones as mistakes — and a check
+        /// that can never reach zero is a check people learn to scroll past.
+        /// </summary>
+        public static bool SpatialIsAmbiguous(string cueId)
+            => !string.IsNullOrEmpty(cueId) && cueId.StartsWith("amb.", StringComparison.Ordinal);
     }
 }

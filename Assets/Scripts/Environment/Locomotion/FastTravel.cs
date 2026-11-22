@@ -100,7 +100,22 @@ namespace HighStakes.Environment
             }
 
             nextAllowed = Time.time + cooldown;
+            Audio.Soundscape.Play("env.travel.depart");
+            StartCoroutine(AnnounceArrival());
             return true;
+        }
+
+        /// <summary>
+        /// The arrival chirp, once the swap has actually finished. 2D on purpose: this is the watch talking to
+        /// the player, not something in the room — the same reason the Guide is 2D (StyleGuide §11).
+        /// </summary>
+        System.Collections.IEnumerator AnnounceArrival()
+        {
+            var flow = SceneFlow.Instance;
+            // Give the swap a frame to start, so Busy is actually set before it is waited on.
+            yield return null;
+            while (flow != null && flow.Busy) yield return null;
+            Audio.Soundscape.Play("env.travel.arrive");
         }
 
         /// <summary>Jumps to an area by scene name. False if it isn't a destination or isn't allowed yet.</summary>

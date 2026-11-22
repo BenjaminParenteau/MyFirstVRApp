@@ -59,6 +59,10 @@ namespace HighStakes.Environment
             if (SceneFlow.Instance != null && SceneFlow.Instance.Busy) return;
             alpha = 1f;
             SetFade(1f);
+
+            // One soft step on landing, paired with the fade. Without it a teleport has no weight at all, and
+            // in the blackout it is the only confirmation the player actually went somewhere.
+            Audio.FootstepAudio.Landed();
         }
 
         void SetFade(float value)

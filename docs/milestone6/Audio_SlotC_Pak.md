@@ -180,14 +180,23 @@ mode itself.
 
 Write and record a **blackout set** of Guide lines (`vo.guide.blackout.*`):
 
-| When | What he does |
-|---|---|
-| The lights die | Reacts — this is the moment the player knows it was deliberate, not a bug |
-| First 10 s | Teaches the mechanic in character: that the player can *ping* for a read on the room |
-| Orientation | Gives a bearing in words, not a marker: "the cage is behind you, bar on your left" |
-| Stuck for 30 s | Nudges, escalating, without ever just saying "go north" |
-| Near the objective | Confirms by ear so the player knows they're close |
-| Out | Pays it off |
+**The ids are fixed and already called** by `BlackoutRun` (they live as constants in `BlackoutRunLogic`, so
+this table and the code cannot drift). Record exactly these nine:
+
+| Line id | When | What he does |
+|---|---|---|
+| `vo.guide.blackout.start` | The lights die | Reacts — this is the moment the player knows it was deliberate, not a bug |
+| `vo.guide.blackout.ping` | 10 s in | Teaches the mechanic in character: that the player can *ping* for a read on the room |
+| `vo.guide.blackout.orient` | After each objective | Gives a bearing in words, not a marker: "the cage is behind you, bar on your left" |
+| `vo.guide.blackout.nudge1` | Stuck ~30 s | First nudge, relaxed |
+| `vo.guide.blackout.nudge2` | Stuck again, ~22 s | More insistent |
+| `vo.guide.blackout.nudge3` | Stuck again, ~16 s | Most insistent; reused for any further silences |
+| `vo.guide.blackout.close` | Within 5 m of the objective | Confirms by ear so the player knows they're close |
+| `vo.guide.blackout.done` | Run complete | Pays it off |
+| `vo.guide.blackout.failed` | Ran out of time | The other ending |
+
+Until they exist, each call logs one "no line with id" warning from `GuideVoice` and is otherwise harmless — so
+the mode is playable now and gets its voice when you land these.
 
 Two rules for this set:
 

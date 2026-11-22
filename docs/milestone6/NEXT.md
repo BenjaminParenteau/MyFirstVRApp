@@ -1,98 +1,86 @@
 # Milestone 6 — pick up here
 
-Handoff note for the next session (written 2026-11-17, Slot D / Zach). Everything below is Slot D's work unless
+Handoff note for the next session (updated 2026-11-22, Slot D / Zach). Everything below is Slot D's work unless
 it says otherwise. Status and the full checklist live in
 [Progress_Vol1.md](../../Progress_Vol1.md#milestone-6--audio-spatial-sound-and-the-blackout-mode); the split and
 the per-member briefs are in [README.md](README.md).
 
 ## The one-line summary
 
-**The plumbing is built and tested; nothing has been heard yet.** The audio system, the validator and the whole
-blackout mode are on `dev` and verified, but **no Slot D clips exist**, `Build Soundscape` has never been run, and
-the darkness has never been on screen. Ashton has already landed 47 real cues, so the system now has actual
-content to be tested against for the first time.
+**The system is built, the content exists, and the room tones have been heard — but nothing has run in Play
+mode yet.** The gate, the validator, the whole blackout mode, 52 Slot D clips, footsteps and the runtime
+emitters are all on `dev` and verified by compile + unit tests + measurement. The six room tones blind-tested
+6/6. What has *never* happened: Play mode with sound, a footstep actually firing, the darkness on screen, and an
+APK.
 
 ## Do these first, in this order
 
-**1. Run `High Stakes > Audio > Validate Cues`.** ← start here, it needs nothing else
+**1. Re-run `High Stakes > Audio > Build Soundscape`.** ← needed before a commit
 
-It has **never been run**, and there are now two cue sets from two different slots (mine and Ashton's), so this is
-the first real test of the thing the whole four-way split rests on: that `Resources.LoadAll` discovers every
-slot's cue set with no shared file listing them. That was reasoned from how Unity merges `Resources` folders, not
-observed. It will either confirm the design or find the first genuine integration problem — and it is much cheaper
-to find now than after Ben and Pak add theirs.
+Four clips (`SFX_Chandelier_Loop`, `SFX_AirHandling_Loop`, `SFX_PipeDrip_Loop`, `SFX_StreetGlass_Loop`) have no
+`.meta` yet, and the cue set should go from 30 cues to **33** once the three emitter cues and the rewritten
+`amb.street` are picked up. Then `Validate Cues` — expect 0 errors and no area-bed warning, since all eleven
+beds now exist.
 
-Expect it to report Slot D's area beds as missing (they are — see step 3). Everything of Ashton's should pass:
-his namespace, cue-set location, loop flags and import settings were all checked by hand on 2026-11-17 and were
-correct.
+**2. Press Play in `MVP_Main` and listen.** ← the whole remaining risk lives here
 
-**2. Run `High Stakes > Audio > Build Soundscape`.**
+Everything below this line is verified by measurement and tests, not by ears in the game. Specifically worth
+checking first:
+- Do footsteps fire at a sane rate, and can you hear carpet → concrete change as you cross a door?
+- Do the beds crossfade cleanly through a door, or is there a gap or a double-bed?
+- Walk the casino: are the chandelier emitters audible but *under* the room tone, and does the street fall away
+  as you walk in from the entrance?
+- Enter the blackout. **It has never been on screen.** Check it is genuinely black, then check every lighting
+  value comes back — a blackout that fails to restore leaves the casino permanently dark.
 
-None of the components are in `MVP_Main` yet, so right now nothing runs at all. This adds `Soundscape`,
-`BlackoutMode`, `SonarPing`, `BlackoutProximity`, `BlackoutBreath` and `BlackoutTrigger`, and wires the blackout to
-SceneFlow's ScreenFade quad. Commit `MVP_Main.unity` after — it is Slot D's scene, so no conflict risk.
+**3. `BlackoutRun`** — the scored replayable challenge and the Guide's nudge escalation. `BlackoutLogic` already
+has the scoring, ranks and nudge timings, all tested; this is the component that drives them.
 
-**3. Write `tools/audio/generate_environment_audio.py`.** ← the big one
+**4. Then:** `AudioPlayCheck` (headless-runnable like `LocomotionPlayCheck`, results to `Logs/AudioQA/`) ·
+`UserTesting.md` §12 round 3 protocol · the GDD Sound Design rewrite · then the APK and the sessions.
 
-**This is what turns all of it from verified code into something you can experience.** Nothing makes a sound until
-it exists. Import the shared helpers (`from synth import ...` — `tools/audio/synth.py` is written and verified: 22
-primitives, seamless loops, variants, 48 kHz/16-bit). The cue list is already specified in
-`Environment/Audio/Editor/AudioBuilder.cs` → `Specs`, and a cue whose clips don't exist is skipped, so you can
-generate them in any order:
+## Tell the team
 
-| Group | Clips |
-|---|---|
-| Music beds | `MUS_Floor`, `MUS_Tense`, `MUS_Vault`, `MUS_Lobby`, `MUS_Blackout` |
-| Room tones | `AMB_CasinoFloor`, `AMB_Vip`, `AMB_Hallway`, `AMB_BackOfHouse`, `AMB_Vault`, `AMB_Street` |
-| Footsteps | `SFX_Step{Carpet,Wood,Concrete,Tile,Metal}_1..4` (4 variants each) |
-| Doors / travel | `SFX_DoorOpen`, `SFX_DoorClose`, `SFX_TeleportArrive`, `SFX_TravelDepart`, `SFX_TravelArrive` |
-| Blackout | `SFX_PowerDown`, `SFX_PowerUp`, `SFX_SonarPing`, `SFX_SonarReturn{Soft,Hard}`, `SFX_Proximity`, `SFX_Beacon`, `SFX_BreathIn_1..3`, `SFX_BreathOut_1..3` |
-
-Use `loopable()` on every bed or you get a click once per cycle. **The room tones are the priority** — each one has
-to be identifiable in two seconds with your eyes shut, because in the blackout that is literally the map
-(StyleGuide §11).
-
-**4. Then, in rough order:** `FootstepAudio` + `SoundEmitters` (specified in
-[Audio_SlotD_Zach.md](Audio_SlotD_Zach.md) part 2) · `BlackoutRun` (the scored challenge and the Guide's nudge
-escalation — `BlackoutLogic` already has the scoring, ranks and nudge timings, all tested) · `AudioPlayCheck` ·
-the GDD Sound Design rewrite · `UserTesting.md` §12 round 3 · then the APK and the sessions.
-
-## Waiting on other people (don't block on these)
-
-- **Pak — the `BLACKOUT RUN` start-screen row.** Asked in Open questions and *not yet answered*. `StartScreen.cs`
-  is hers, and I deliberately asked rather than adding it the way the fast-travel watch column went in last
-  milestone. Until it lands, the blackout only has the story trigger, so a grader would have to solve the whole
-  back-room puzzle chain to see the headline feature. **Chase this one** — it is small and it gates how the
-  milestone demos.
-- **Pak — the Guide bypasses the VOICE bus** (one line in `GuideVoice.cs`). Flagged in her brief with the fix.
-- **Pak — `ui.tier.up`**, and **Ashton — `sec.npc.step`** (the Pit Boss patrols in silence).
-- **Ashton — the three Milestone 4 lightmap bakes.** His CPU-lighting commit (`be8e103`) landed, so these may now
-  be done; check before assuming. Round 3 runs on the same build.
+- **Ashton must re-run `generate_security_audio.py`.** A bug in `synth.py`'s `sweep()` meant every *falling*
+  sweep rendered as a ~12 kHz aliasing screech instead of a glide. It is fixed, but his three affected cues were
+  rendered with the broken version: `sec.door.heavy`, `sec.vault.door` and **`sec.breaker.throw`** — which is the
+  blackout's own story trigger. One command, no code changes on his side.
+- **Pak — the `BLACKOUT RUN` start-screen row.** Still unanswered. `StartScreen.cs` is hers, and it was
+  deliberately asked for rather than added. Until it lands, a grader has to solve the whole back-room puzzle
+  chain to see the headline feature. **Chase this one.**
+- **Pak — the Guide bypasses the VOICE bus** (one line in `GuideVoice.cs`), and **`ui.tier.up`**.
+- **Ashton — `sec.npc.step`**: the Pit Boss still patrols in silence, which is worse in the dark.
+- **Ashton — the three Milestone 4 lightmap bakes.** Round 3 runs on the same build.
 
 ## How verification works here (worth knowing before you trust anything)
 
-**The Editor is usually open, which blocks `-batchmode` entirely** ("another Unity instance is running"). Don't
-kill it. Two ways round it, both used on 2026-11-17:
+**The Editor is usually open, which blocks `-batchmode` entirely.** Don't kill it. Three routes, all used:
 
-1. **The dotnet harness** — the logic assemblies are engine-free by design, so they compile *and the NUnit tests
-   actually execute* outside Unity. The Unity-dependent files also compile cleanly if you reference
-   `<Editor>/Data/Managed/UnityEngine/*.dll` (139 DLLs) plus `Library/ScriptAssemblies/Unity.InputSystem.dll`,
-   with small stubs for `SceneFlow` and `CctvOutage`. This caught **four real bugs** that would otherwise have
-   reached the team: `save_wav` crashing outside the repo root, `Destroy` unreachable from a nested class, two
-   missing `using` directives, and a vestigial stub. Worth rebuilding — it takes a few minutes and is far faster
-   than the Editor.
-2. **Ask for one click into Unity**, which imports and compiles; then confirm via `Library/ScriptAssemblies/*.dll`
-   timestamps and `grep "error CS"` on `%LOCALAPPDATA%/Unity/Editor/Editor.log`.
+1. **Compile the whole project outside Unity.** A `dotnet build` of all 190 files in `Assets/Scripts` against
+   `<Editor>/Data/Managed/**/*.dll` plus `Library/ScriptAssemblies/*.dll` (excluding `Assembly-CSharp*` and
+   `HighStakes.*`, or every type is defined twice) compiles clean and catches real errors in seconds.
+2. **Run the logic tests outside Unity.** Every `Logic/` assembly is `noEngineReferences: true` by design, so a
+   `dotnet test` project over all `Logic/` + `Tests/` sources runs **372 tests in 48 s**. Target `net10.0` —
+   `net8.0` fails because only the 10.x runtime is installed.
+3. **Measure the audio.** Clips can be checked for silence, clipping, DC offset, loop seams, aliasing and
+   spectral separation without hearing them. This caught all three `synth.py` bugs, the brown-noise DC wander
+   that was crushing three beds, and an air-handling loop that measured like a hairdryer. It cannot tell you
+   whether something sounds *good*.
 
-**What is actually proven** (as of `84286e5`): 60 logic tests executed and passing · every assembly compiles in the
-real Editor with 0 `error CS` · `synth.py` exercised end to end · Ashton's cue set audited by hand.
-**What is NOT proven:** nothing has been played or heard, the blackout has never been on screen, `Validate Cues`
-and `Build Soundscape` have never run, no cross-slot cue discovery has been observed at runtime, and **no APK has
-ever been built by anyone on this team** — so the §7 budget and the audio voice/memory cost are still unmeasured.
-Be careful not to let the green tests read as "the audio works".
+**What is proven:** 190 files compile with 0 errors · 372 logic tests pass · 52 clips measured clean · 52/52 clip
+names match `AudioBuilder.Specs` · cross-slot cue discovery observed working with two real cue sets · room tones
+blind-tested 6/6.
+**What is NOT proven:** nothing has been played in Play mode, footsteps and emitters have never run, the blackout
+has never been on screen, and **no APK has ever been built by anyone on this team** — so the §7 audio memory and
+voice count are still unmeasured. Be careful not to let the green tests read as "the audio works".
 
-## One small thing
+## Two things to know about the clip set
 
-`Assets/Scripts/Environment/Blackout/BlackoutBreath.cs.meta` was **hand-written** (2-line form, byte-identical in
-structure to its siblings, fixed GUID) because the Editor had not re-imported when it was committed. If Unity
-rewrites it on import, commit the result — the GUID itself is what matters and it is already stable.
+- **Beds are authored at relative levels, not normalised.** `save_wav` peak-normalises by default, which is right
+  for one-shots (balanced in-game via `SoundCue.volume`), but every bed spec is `volume = 1.0`, so normalising
+  would make the vault as loud as the casino floor. The peaks in `MUSIC` and `ROOMS` in the generator *are* the
+  mix between areas. Don't "fix" them by normalising.
+- **`_Loop` in a clip name is load-bearing.** `AudioImport.KindFor` reads it and imports the clip
+  compressed-in-memory as an emitter instead of decompress-on-load as a one-shot. `AMB_`/`MUS_` mean streamed
+  stereo bed. A positioned loop must *not* be `AMB_`-prefixed, or it imports as stereo — which is why the street
+  is `SFX_StreetGlass_Loop`.

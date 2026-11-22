@@ -73,6 +73,11 @@ public static class AudioBuilder
         SceneManager.MoveGameObjectToScene(holder, scene);
         holder.AddComponent<Soundscape>();
 
+        // The sound of the world: footsteps for the player, looping emitters for the building. Both find the
+        // rig and the loaded area at runtime, so neither puts anything in the rig prefab or an area scene.
+        holder.AddComponent<FootstepAudio>();
+        holder.AddComponent<SoundEmitters>();
+
         // The blackout mode and its two player-facing aids. All on MVP_Main, so they survive area swaps and
         // nothing is added to any area scene (StyleGuide §11, rule 1).
         var blackout = holder.AddComponent<BlackoutMode>();
@@ -80,6 +85,7 @@ public static class AudioBuilder
         holder.AddComponent<BlackoutProximity>();
         holder.AddComponent<BlackoutBreath>();
         holder.AddComponent<BlackoutTrigger>();
+        holder.AddComponent<BlackoutRun>();
 
         // Share SceneFlow's black quad rather than adding a second one — same as TeleportBlink. The quad masks
         // the lighting teardown; without it, killing the lightmaps pops visibly.
@@ -245,7 +251,13 @@ public static class AudioBuilder
         Bed("amb.hallway",       "AMB_Hallway",      SoundBus.Ambience),
         Bed("amb.back_of_house", "AMB_BackOfHouse",  SoundBus.Ambience),
         Bed("amb.vault",         "AMB_Vault",        SoundBus.Ambience),
-        Bed("amb.street",        "AMB_Street",       SoundBus.Ambience),
+
+        // amb.street is the one "bed" that isn't one: SoundscapeLogic.BedsFor never selects it, because the
+        // street is the city heard through the entrance glass and has to fall away as the player walks in. So it
+        // is a wide positioned loop that SoundEmitters hangs on the casino's glass, and its clip is named
+        // SFX_*_Loop rather than AMB_* so AudioImport.KindFor forces it to mono — a stereo clip on a positioned
+        // source is double the memory for nothing (§11).
+        Loop3D("amb.street", "SFX_StreetGlass_Loop", SoundBus.Ambience, 0.8f, 4f, 30f),
 
         // footsteps: four variants each, so walking never sounds like a drum machine
         OneShot("env.step.carpet",   new[] { "SFX_StepCarpet_1", "SFX_StepCarpet_2", "SFX_StepCarpet_3", "SFX_StepCarpet_4" }, 0.5f, 1.2f, 0.4f, 8f),
@@ -254,18 +266,31 @@ public static class AudioBuilder
         OneShot("env.step.tile",     new[] { "SFX_StepTile_1", "SFX_StepTile_2", "SFX_StepTile_3", "SFX_StepTile_4" }, 0.6f, 1.2f, 0.4f, 12f),
         OneShot("env.step.metal",    new[] { "SFX_StepMetal_1", "SFX_StepMetal_2", "SFX_StepMetal_3", "SFX_StepMetal_4" }, 0.6f, 1.2f, 0.4f, 12f),
 
+        // The building's own looping emitters, attached at runtime by SoundEmitters — never placed in a scene.
+        // Tight radii on purpose: these are landmarks you can walk towards in the dark, so they have to stop
+        // being audible before you reach the next one.
+        Loop3D("env.chandelier", "SFX_Chandelier_Loop", SoundBus.Ambience, 0.3f, 1f, 7f),
+        Loop3D("env.ac",         "SFX_AirHandling_Loop", SoundBus.Ambience, 0.5f, 2f, 14f),
+        Loop3D("env.pipe.drip",  "SFX_PipeDrip_Loop",   SoundBus.Ambience, 0.6f, 0.5f, 11f),
+
         // doors and travel
         OneShot("env.door.open",       new[] { "SFX_DoorOpen" }, 0.8f, 0.3f, 0.8f, 14f),
         OneShot("env.door.close",      new[] { "SFX_DoorClose" }, 0.8f, 0.3f, 0.8f, 14f),
         OneShot("env.teleport.arrive", new[] { "SFX_TeleportArrive" }, 0.5f, 0.2f),
-        OneShot("env.travel.depart",   new[] { "SFX_TravelDepart" }, 0.6f, 0f),
-        OneShot("env.travel.arrive",   new[] { "SFX_TravelArrive" }, 0.6f, 0f),
+        // Fast travel is the watch talking to the player, not something in the room, so these are 2D — the same
+        // reasoning that keeps the Guide 2D. FastTravel plays them with Soundscape.Play.
+        TwoD("env.travel.depart", new[] { "SFX_TravelDepart" }, SoundBus.Sfx, 0.6f, 0f),
+        TwoD("env.travel.arrive", new[] { "SFX_TravelArrive" }, SoundBus.Sfx, 0.6f, 0f),
 
         // the blackout mode's own cues
         OneShot("dark.power.down",        new[] { "SFX_PowerDown" }, 1f, 0f, 1f, 40f),
         OneShot("dark.power.up",          new[] { "SFX_PowerUp" }, 1f, 0f, 1f, 40f),
         // 2D: the click the player makes themselves, so it must not pan when they turn their head.
-        TwoD("dark.sonar.ping", new[] { "SFX_SonarPing" }, SoundBus.Sfx, 0.7f, 0f),
+        // Three variants and a little jitter: on a 1.5 s cooldown this fires dozens of times in one crossing,
+        // and an identical click every time is the surest way to break the illusion that the player is the one
+        // making the sound.
+        TwoD("dark.sonar.ping", new[] { "SFX_SonarPing_1", "SFX_SonarPing_2", "SFX_SonarPing_3" },
+             SoundBus.Sfx, 0.7f, 0.12f),
 
         // The player's own breathing — the one cue that comes from inside them rather than from the room.
         TwoD("dark.breath.in",  new[] { "SFX_BreathIn_1", "SFX_BreathIn_2", "SFX_BreathIn_3" }, SoundBus.Sfx, 0.5f, 0.35f),
@@ -274,11 +299,18 @@ public static class AudioBuilder
         OneShot("dark.sonar.return.soft", new[] { "SFX_SonarReturnSoft" }, 0.6f, 0.8f, 0.5f, 20f),
         OneShot("dark.sonar.return.hard", new[] { "SFX_SonarReturnHard" }, 0.6f, 0.8f, 0.5f, 20f),
 
+        // "That was one of them", for the scored run. 2D: the run telling the player something, not a thing in
+        // the room — and its own cue rather than a borrowed one, because a reused sound in the dark is a
+        // misunderstanding waiting to happen.
+        TwoD("dark.objective", new[] { "SFX_Objective" }, SoundBus.Sfx, 0.6f, 0.05f),
+
         // Proximity rides on the player's head, so its minDistance is wide enough that it never attenuates —
         // it is modulated by BlackoutProximity instead, through the loop handle.
-        Loop3D("dark.proximity", "SFX_Proximity", SoundBus.Sfx, 0.35f, 2f, 12f),
+        // The _Loop suffix is load-bearing: AudioImport.KindFor reads it and imports these compressed-in-memory
+        // as looping emitters instead of decompress-on-load one-shots.
+        Loop3D("dark.proximity", "SFX_Proximity_Loop", SoundBus.Sfx, 0.35f, 2f, 12f),
 
         // The objective beacon: how a blind player finds the way out at all.
-        Loop3D("dark.beacon", "SFX_Beacon", SoundBus.Ambience, 0.7f, 1.5f, 25f),
+        Loop3D("dark.beacon", "SFX_Beacon_Loop", SoundBus.Ambience, 0.7f, 1.5f, 25f),
     };
 }

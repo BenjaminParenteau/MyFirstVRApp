@@ -129,8 +129,10 @@ public static class CueValidator
                                   $"minDistance ({cue.minDistance}); it will be inaudible or never attenuate.");
                 }
 
+                // amb. is skipped: a room tone is a 2D bed and a street through glass is a 3D emitter, and the
+                // id cannot tell them apart, so there is nothing to warn about either way.
                 bool shouldBeSpatial = SoundscapeLogic.ShouldBeSpatial(cue.id);
-                if (cue.spatial != shouldBeSpatial)
+                if (!SoundscapeLogic.SpatialIsAmbiguous(cue.id) && cue.spatial != shouldBeSpatial)
                 {
                     warnings++;
                     sb.AppendLine(shouldBeSpatial
