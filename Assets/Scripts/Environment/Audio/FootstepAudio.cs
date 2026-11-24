@@ -47,8 +47,12 @@ namespace HighStakes.Environment.Audio
         readonly Dictionary<Collider, string> cueByCollider = new Dictionary<Collider, string>();
         readonly RaycastHit[] hits = new RaycastHit[8];
 
+        /// <summary>Seconds between attempts to find the <see cref="MoveRamp"/> when there isn't one.</summary>
+        const float RampSearchInterval = 2f;
+
         XROrigin origin;
         MoveRamp ramp;
+        float nextRampSearch;
         Vector3 lastPosition;
         Vector3 lastDirection = Vector3.forward;
         float accumulated;
@@ -165,10 +169,20 @@ namespace HighStakes.Environment.Audio
         /// <summary>
         /// The rig's full speed, for scaling step volume. Cached: this is on the per-step path, and a scene-wide
         /// search a couple of times a second is exactly the kind of cost that only shows up on device.
+        /// <para>
+        /// The miss has to be throttled, not just the hit. A scene with no <see cref="MoveRamp"/> at all — which
+        /// is every slice scene played on its own — otherwise searched the whole scene on *every* step forever,
+        /// because the cache only ever filled on success. It still retries rather than giving up permanently, so
+        /// the rig arriving with a later scene load is picked up.
+        /// </para>
         /// </summary>
         float TopSpeed()
         {
-            if (ramp == null) ramp = FindFirstObjectByType<MoveRamp>();
+            if (ramp == null && Time.unscaledTime >= nextRampSearch)
+            {
+                ramp = FindFirstObjectByType<MoveRamp>();
+                nextRampSearch = Time.unscaledTime + RampSearchInterval;
+            }
             return ramp != null ? ramp.TopSpeed : 0f;
         }
 

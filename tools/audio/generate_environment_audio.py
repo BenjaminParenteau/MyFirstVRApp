@@ -48,6 +48,17 @@ BED = 8.0
 BLEND = 0.25
 BEAT = 60.0 / 90.0          # 90 BPM — 12 beats is exactly BED
 
+# One master trim on every bed, applied in render() on top of the authored peaks in MUSIC and ROOMS.
+#
+# Those peaks are the mix *between* areas and must keep their ratios (see the module docstring), so the way to
+# make the background quieter as a whole is one multiplier here rather than eleven edited numbers — and it stays
+# one number for round 3 to argue with. It exists because the beds were authored loud enough to be *listened to*,
+# which is the wrong target: a room tone is doing its job when the player stops being able to say whether it is
+# there. Two things also depend on this headroom — footsteps and the sonar returns have to cut through the bed
+# without being shouted, and the blackout ducks ambience *up* by 1.25x (`BusLogic.BlackoutDuck`), which at the
+# old levels pushed the back-of-house bed to full scale in the one mode built around listening carefully.
+BED_TRIM = 0.72
+
 
 # ---------------------------------------------------------------------------
 # shaping helpers
@@ -84,6 +95,30 @@ def smear(sig: np.ndarray, cutoff: float = 3200.0,
     return out
 
 
+def ceiling(sig: np.ndarray, cutoff: float, poles: int = 4) -> np.ndarray:
+    """A low-pass with an actual stopband, by cascading `synth.lowpass`.
+
+    This is the single most important fix in this file, and it is worth writing down because it affects every
+    `bandpass` call in every slot's generator. `synth.lowpass` is **one-pole**: 6 dB/octave. So a "900-3400 Hz"
+    band of white noise still passes 10 kHz only about 9 dB down, and measured at 39% of its energy above 6 kHz
+    with a 9.2 kHz spectral centroid. That is not a vent behind a grille — it is hiss, and continuous hiss in the
+    2-10 kHz band is the most fatiguing thing you can put in a sound a player hears for an hour. It, not the
+    fluorescent buzz, was what made the back of house over-stimulating: the buzz measured 3% of its energy above
+    2 kHz, the vent measured 80%.
+
+    Four poles gives 24 dB/octave, which is enough that the cutoff means roughly what it says. Cheap and correct:
+    the cost is one extra pass per pole over an eight-second buffer, once, at authoring time.
+
+    Kept local rather than added to `synth.py` — not because it doesn't belong there (it does), but because
+    `synth.py` is shared and append-only and three other generators are mid-flight against its current
+    behaviour. Changing what their existing `bandpass` calls sound like is not mine to do silently; it is an
+    Open question for the other three, and it is in `Progress_Vol1.md`.
+    """
+    for _ in range(max(1, poles)):
+        sig = lowpass(sig, cutoff)
+    return sig
+
+
 def rumble(dur: float, seed: int, cutoff: float = 200.0) -> np.ndarray:
     """The low end of a building: HVAC, traffic, a floor full of machines.
 
@@ -102,7 +137,18 @@ def murmur(dur: float, seed: int, low: float = 170.0, high: float = 1500.0,
 
 
 def sparkle(dur: float, seed: int, count: int = 9, gain: float = 0.1) -> np.ndarray:
-    """Slot-machine payout blips, scattered. The casino floor's signature, and only the floor has it."""
+    """Slot-machine payout blips, scattered. The casino floor's signature, and only the floor has it.
+
+    Left alone on purpose, and it is worth recording why, because it looks like an obvious thing to turn down.
+    Nine bright two-note blips a loop *reads* like the recipe for listening fatigue — but measured against the
+    bed, the loudest blip is only **1.6x the median level of the bed's own >1 kHz content**, and thinning them to
+    five while dropping their gain changed **1.9% of the signal**. They are already well inside the murmur wash.
+    Turning them down therefore costs the floor its blind-identification signature (StyleGuide §11 — and the
+    room tones blind-tested 6/6) and buys nothing audible, so it is a bad trade in both directions.
+
+    If the casino floor ever does feel over-stimulating, the thing to reach for is the murmur and `BED_TRIM`,
+    not these.
+    """
     notes = (1047.0, 1245.0, 1397.0, 1568.0, 1865.0)
     g = rng(seed)
     out = silence(dur)
@@ -110,6 +156,38 @@ def sparkle(dur: float, seed: int, count: int = 9, gain: float = 0.1) -> np.ndar
         pair = tuple(float(f) for f in g.choice(notes, size=2, replace=False))
         out = place(out, chime(pair, 0.22, 0.05), g.uniform(0.0, dur - 0.6), gain * g.uniform(0.5, 1.0))
     return out
+
+
+def fluorescent(dur: float, seed: int, freq: float = 120.0, top: float = 1500.0) -> np.ndarray:
+    """A fluorescent strip's mains buzz — band-limited, and alive rather than static.
+
+    This replaces `synth.buzz()` in the room tones, and it is worth saying why rather than just doing it.
+    `buzz()` is a pair of naive square waves: `tone(..., "square")` is `np.sign(np.sin(...))`, so it carries
+    *every* harmonic up to Nyquist plus the aliasing that comes from generating one that way. Its 4 kHz ceiling
+    does not save it either, because `bandpass` is built from one-pole filters — 6 dB/octave, which leaves 10 kHz
+    attenuated by only about 8 dB. The result was a dense, static, bright comb sitting right in the band the ear
+    is most sensitive to, and it was the loudest-feeling thing in the back of house: over-stimulating, and worst
+    in the one room the blackout spends most of its time in, where ambience is also ducked *up* 1.25x.
+
+    `buzz()` itself is untouched on purpose — it is shared and append-only, and Ashton's `sec.fluorescent`
+    imports it (docs/milestone6/README.md rule 5). This is a local replacement, not an edit to his sound.
+
+    Built additively instead: odd harmonics only, each at 1/n^1.6, stopping at a hard `top`, so there is
+    nothing above it at all and no aliasing by construction. Then a per-harmonic drift and a slow wobble, because
+    a *perfectly static* tone is itself what makes the ear keep flagging it — a real tube never sits still, and
+    the small movement is what lets it become background instead of a presence.
+    """
+    g = rng(seed)
+    axis = np.arange(seconds(dur), dtype=np.float64) / SR
+    out = silence(dur)
+    n = 1
+    while freq * n <= top:
+        drift = 1.0 + 0.0015 * np.sin(2.0 * np.pi * g.uniform(0.05, 0.2) * axis)
+        out += np.sin(2.0 * np.pi * freq * n * axis * drift) / (n ** 1.6)
+        n += 2
+    out /= max(float(np.max(np.abs(out))), 1e-9)
+    hiss = highpass(ceiling(noise(dur, seed + 1), 2600.0), 500.0) * 0.09
+    return (out + hiss) * wobble(dur, seed + 2, 0.35, 0.18)
 
 
 def clatter(dur: float, seed: int, count: int = 7, gain: float = 0.18) -> np.ndarray:
@@ -236,6 +314,11 @@ def mus_blackout() -> np.ndarray:
 # ---------------------------------------------------------------------------
 
 def amb_casino_floor() -> np.ndarray:
+    """Busy and mid-heavy, and the only bed with anything in the top octave — that is how it is told apart.
+
+    Unchanged apart from `BED_TRIM`: this bed measured 10% of its energy above 2 kHz and a 3.6 kHz centroid,
+    which is a crowd, not a hiss. The one that needed fixing was the back of house — see `ceiling()`.
+    """
     dur = BED + BLEND
     return mix(murmur(dur, 101), sparkle(dur, 102), clatter(dur, 103),
                rumble(dur, 104, 110.0), gains=(1.0, 0.55, 0.5, 0.7))
@@ -252,16 +335,23 @@ def amb_hallway() -> np.ndarray:
     """The casino floor heard through a wall: everything above a few hundred hertz is simply gone."""
     dur = BED + BLEND
     return mix(smear(lowpass(murmur(dur, 121, 150.0, 900.0), 430.0), 1200.0),
-               buzz(120.0, dur, 122),
-               rumble(dur, 123, 140.0), gains=(1.0, 0.06, 0.4))
+               fluorescent(dur, 122),
+               rumble(dur, 123, 140.0), gains=(1.0, 0.05, 0.4))
 
 
 def amb_back_of_house() -> np.ndarray:
-    """No crowd at all — that absence is the cue. HVAC and a fluorescent strip."""
+    """No crowd at all — that absence is the cue. HVAC rumble, a fluorescent strip, and a little moving air.
+
+    The buzz has to stay *recognisable* (it is half of what identifies this room with your eyes shut) without
+    being the thing you notice. A tonal 120 Hz stack stands out clearly against broadband HVAC even when it is
+    well down in the mix, so it can afford to be quiet — see `fluorescent()` for why it was neither quiet nor
+    band-limited before. The vent hiss comes down with it: it was the other half of the brightness, and this
+    room has no crowd to mask it.
+    """
     dur = BED + BLEND
     hvac = rumble(dur, 131, 190.0) * wobble(dur, 132, 0.3, 0.3)
-    vent = bandpass(noise(dur, 133), 900.0, 4200.0) * wobble(dur, 134, 0.5, 0.25)
-    return mix(hvac, buzz(120.0, dur, 135), vent, gains=(1.0, 0.22, 0.12))
+    vent = highpass(ceiling(noise(dur, 133), 2200.0), 700.0) * wobble(dur, 134, 0.5, 0.25)
+    return mix(hvac, fluorescent(dur, 135), vent, gains=(1.0, 0.085, 0.16))
 
 
 def amb_vault() -> np.ndarray:
@@ -442,23 +532,32 @@ def chandelier_loop() -> np.ndarray:
 
     Deliberately thin. Four of these hang over the casino floor and they have to sit *under* the room tone —
     an emitter you notice individually in a lit casino is an emitter that will be maddening in the dark.
+
+    These loops are peak-normalised by `save_wav`, so the generator cannot set their absolute level (that is the
+    cue volume's job, in `AudioBuilder.Specs`). What it *can* set is the balance inside the clip, and that is the
+    part that matters here: weighting it towards the filament hum and away from the crystal shimmer means the
+    peak is set by the low end, which leaves the bright half quieter in absolute terms at the same peak. The
+    shimmer is also capped lower now — 9 kHz through a one-pole filter is a wide-open bright hiss, and four of
+    them overlapping is a lot of top end to have running permanently.
     """
     dur = 4.0 + BLEND
-    shimmer = bandpass(noise(dur, 601, "pink"), 3200.0, 9000.0) * wobble(dur, 602, 1.6, 0.6)
-    return loopable(mix(shimmer, lowpass(hum(120.0, dur, 3, 0.5), 600.0), gains=(0.5, 0.25)), BLEND)
+    shimmer = highpass(ceiling(noise(dur, 601, "pink"), 7000.0), 3200.0) * wobble(dur, 602, 1.6, 0.6)
+    return loopable(mix(shimmer, lowpass(hum(120.0, dur, 3, 0.5), 600.0), gains=(0.32, 0.3)), BLEND)
 
 
 def air_handling_loop() -> np.ndarray:
     """A big fan behind a grille: low rumble, plus just enough airflow to say it is actually moving air.
 
-    The hiss is kept well down and rolled off at 6 kHz. Broadband noise at an equal peak dominates the
-    *perceived* sound even when the rumble looks bigger on a meter — the first version measured a 9.6 kHz
-    spectral centroid, which is a hairdryer, not a plant room.
+    Broadband noise at an equal peak dominates the *perceived* sound even when the rumble looks bigger on a
+    meter — the first version measured a 9.6 kHz spectral centroid, which is a hairdryer, not a plant room. The
+    fix for that was a 6 kHz `lowpass`, which turns out to have been half a fix: one pole at 6 kHz is 6 dB/octave
+    and leaves 12 kHz only 6 dB down, so most of the hairdryer was still there. It now goes through `ceiling()`,
+    which actually has a stopband, and the airflow can come up because it is no longer carrying the top octave.
     """
     dur = 4.0 + BLEND
-    airflow = bandpass(noise(dur, 612), 400.0, 2200.0) * wobble(dur, 613, 0.4, 0.2)
-    return loopable(lowpass(mix(rumble(dur, 611, 260.0), airflow, hum(100.0, dur, 3, 0.4),
-                                gains=(1.0, 0.1, 0.22)), 6000.0), BLEND)
+    airflow = highpass(ceiling(noise(dur, 612), 2200.0), 400.0) * wobble(dur, 613, 0.4, 0.2)
+    return loopable(ceiling(mix(rumble(dur, 611, 260.0), airflow, hum(100.0, dur, 3, 0.4),
+                                gains=(1.0, 0.18, 0.22)), 5000.0), BLEND)
 
 
 def pipe_drip_loop() -> np.ndarray:
@@ -559,14 +658,14 @@ LOOPS = {
 def render() -> None:
     paths = []
 
-    print("music beds (mus.) — stereo, streamed, authored at relative levels")
+    print(f"music beds (mus.) — stereo, streamed, authored at relative levels (trim {BED_TRIM:.2f})")
     for name, (make, peak) in MUSIC.items():
-        paths.append(save_wav(f"{FOLDER}/{name}.wav", at_peak(loopable(make(), BLEND), peak),
+        paths.append(save_wav(f"{FOLDER}/{name}.wav", at_peak(loopable(make(), BLEND), peak * BED_TRIM),
                               stereo=True, norm=False))
 
     print("\nroom tones (amb.) — the map the blackout navigates by")
     for name, (make, peak) in ROOMS.items():
-        paths.append(save_wav(f"{FOLDER}/{name}.wav", at_peak(loopable(make(), BLEND), peak),
+        paths.append(save_wav(f"{FOLDER}/{name}.wav", at_peak(loopable(make(), BLEND), peak * BED_TRIM),
                               stereo=True, norm=False))
 
     print("\nfootsteps (env.step.*) — four variants each")

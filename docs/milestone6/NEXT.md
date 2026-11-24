@@ -15,14 +15,22 @@ APK.
 
 ## Do these first, in this order
 
-**1. Re-run `High Stakes > Audio > Build Soundscape`.** ← needed before a commit
+**1. ~~Re-run `Build Soundscape`~~ — done (2026-11-22).** All 55 clips have `.meta` files, the cue set is at
+**33 cues**, and `Validate Cues` ran at **0 errors, 0.61 MB of the 8 MB §7 budget**, with cross-slot discovery
+confirmed against Ashton's 47 cues.
 
-Four clips (`SFX_Chandelier_Loop`, `SFX_AirHandling_Loop`, `SFX_PipeDrip_Loop`, `SFX_StreetGlass_Loop`) have no
-`.meta` yet, and the cue set should go from 30 cues to **33** once the three emitter cues and the rewritten
-`amb.street` are picked up. Then `Validate Cues` — expect 0 errors and no area-bed warning, since all eleven
-beds now exist.
+**1b. The beds were re-rendered on 2026-11-24 — let Unity re-import them.** 12 clips changed (the 10 beds plus
+`SFX_Chandelier_Loop` and `SFX_AirHandling_Loop`); same names, so just focus the Editor and let it reimport. No
+rebuild needed — no cue was added or removed. The change was a real fix, not a tweak: `bandpass` turned out to
+have no stopband, and the back-of-house bed measured **48% of its energy above 2 kHz** (centroid 8.9 kHz) — it
+was hiss, and it was reported as over-stimulating. Now 4.5% and 1.6 kHz. See the Slot D log for the numbers and
+the two things I got wrong on the way.
 
 **2. Press Play in `MVP_Main` and listen.** ← the whole remaining risk lives here
+
+Now with one more thing to listen *for*: the back of house should read as a plant room — rumble, a quiet tube
+buzz, some moving air — and **not** as hiss. If it still does, `BED_TRIM` and the vent gain in
+`amb_back_of_house()` are the two knobs, in that order.
 
 Everything below this line is verified by measurement and tests, not by ears in the game. Specifically worth
 checking first:
