@@ -74,5 +74,15 @@ namespace HighStakes.UI
 
             return currentlyShown ? facingDot >= hideDot : facingDot >= showDot;
         }
+
+        /// <summary>No tier seen yet (the watch hasn't found a tier source, or it hasn't reported one).</summary>
+        public const int UnknownTier = int.MinValue;
+
+        /// <summary>
+        /// Whether going from <paramref name="previous"/> to <paramref name="next"/> is a tier-up worth the sting. False
+        /// while the previous tier is unknown, so the starting tier the watch first learns about stays silent.
+        /// </summary>
+        public static bool IsTierUp(int previous, int next) =>
+            previous != UnknownTier && next != UnknownTier && next > previous;
     }
 }

@@ -82,7 +82,7 @@ Audio is unusually good at causing merge conflicts, because the obvious implemen
 | Blackout: the player's own breathing (stress-paced) | D | ✅ built; silent until the clips exist |
 | Blackout: the scored `BlackoutRun` objective + Guide nudges | D | ⬜ |
 | **Guide must play through the VOICE bus** (he bypasses it today) | C | ✅ `GuideVoice.Begin` sets the earpiece to the VOICE bus volume |
-| Tier-up sting (`ui.tier.up`) — the moment currently makes no sound | C | ⬜ |
+| Tier-up sting (`ui.tier.up`) — the moment currently makes no sound | C | ✅ `WristDisplay` plays it when the tier index rises (starting tier is silent) |
 | NPC footsteps (`sec.npc.step`) — the Pit Boss walks in silence | B | ⬜ |
 | `BLACKOUT RUN` on the start screen (ask Pak — it is her file) | D | ⬜ |
 | Table and cage sound | A | ⬜ |
@@ -90,7 +90,7 @@ Audio is unusually good at causing merge conflicts, because the obvious implemen
 | Ten per-digit keypad tones; code enterable in the dark | B | ⬜ |
 | ~~`WirePanelPuzzle` exposes solved state for the blackout trigger~~ | B | ✅ **not needed** — `CctvOutage.WentDown` already signals it; his file is untouched |
 | **The Guide's real voice (replaces the `say` placeholders)** | C | ⬜ |
-| UI/notebook/watch sound | C | ⬜ |
+| UI/notebook/watch sound | C | ✅ 14 `ui.` cues in `CueSet_UI`; `ui.press` is authored but waits on Ben's one line in `PressableButton` (Open questions) |
 | AUDIO settings page (four bus rows) + SOUND CUES toggle | C | ⬜ |
 | Blackout Guide line set; nothing of C's glows in the dark | C | ⬜ |
 | StyleGuide §11 audio standards; §7 audio memory budget | D | ⬜ |
@@ -432,6 +432,7 @@ Format: `- YYYY-MM-DD · <what changed> (<commit or branch>)`
 
 ### Slot C log
 
+- 2026-11-19 · **The interface makes sound.** `tools/audio/generate_ui_audio.py` synthesises 14 `ui.` cues (21 clips, 0.45 MB) into `Content/UI/Audio/`; **High Stakes > Audio > Build UI Audio** (`UiAudioBuilder`) imports them through `AudioImport` and writes `Content/UI/Resources/Audio/CueSet_UI.asset` (slot C, all 2D, Sfx bus). Fired from my own files only: notebook open/close (`NotebookOpen`), page turn (`NotebookPages`), item take-out/put-away (`NotebookDisplay`), lead written (`NotebookCaseFile`), watch raise (`WristRaiseVisibility`), Guide alert (`GuideCommLink`), fast travel and refusal (`FastTravelWatch`), start-screen rows and START NIGHT (`StartScreen`), speech-bubble pop (`SpeechBubble`, via a `cueId` field so A/B can change it per prefab), and the **tier-up sting** (`WristDisplay`, rule `WristDisplayLogic.IsTierUp` + 3 tests, starting tier silent). Every call fires only on a real state change, so nothing plays at startup. `ui.press` is authored but Ben adds the call (Open questions). No scene files. (slot-c/audio)
 - 2026-11-19 · The Guide now plays at the VOICE bus volume: `GuideVoice.Begin` sets the earpiece to `Soundscape.GetBusVolume(SoundBus.Voice)` before each line, so the AUDIO page's VOICE row will control him. He keeps his own `AudioSource` because subtitle timing reads it. Safe with no `Soundscape` in the scene (falls back to the saved value, then 1.0). Also answered Zach on `BLACKOUT RUN`: option (a), I add the row (Open questions). (slot-c/audio)
 - 2026-11-15 · GDD: wrote the Testing Status section under Comfort Settings (what the play check and tests have verified, what is built but not yet tried by a person, what comes next) with three figures: the start screen's new controls hint, the locomotion play check PASS (12), and a tested / untested / not-started overview. Recorded the Milestone 4 individual video; new link replaces the old one in the GDD team table. (slot-c/how-to-move)
 
@@ -566,6 +567,10 @@ Things the team agreed on that aren't obvious from the code.
 - **2026-10-17 · Slot D may texture `MVP_VIP` (Ben's OK, texture-only).** Zach applies the casino materials to the VIP room (floor, walls, ceiling, the dice/mines/plinko tables' felt, wood and rails, slot machines, chandeliers, stools) so it matches the main floor. Only material overrides in the scene: no changes to Ben's table prefabs, `VipRoomBuilder` or gameplay. If Ben regenerates the VIP with **Build VIP Room Scene**, re-run **High Stakes > Casino Textures > Apply Casino Textures To Open Scene** on it (Build MVP World does this automatically).
 
 ## Open questions / blockers
+
+- **Ben (Slot A), from Pak: one line in `PressableButton`, please (2026-11-19).** Per the Milestone 6 README's shared-file rule, the button sound is mine to author and yours to call. The clip is in `CueSet_UI` (4 variants) — add `using HighStakes.Environment.Audio;` and `Soundscape.Play("ui.press");` where `PressableButton` fires `Pressed`. That one line sounds every notebook tab, watch row, keypad and start-screen button. If a button needs its own sound, a cue-id field on the component is the way, not a branch in the file.
+
+- **Zach (Slot D), from Pak: two small things from the audio merge (2026-11-19).** (1) `Assets/Scripts/Environment/Audio.meta` and `Blackout.meta` aren't committed, so Unity makes new ones (with different GUIDs) on every machine — yours to add. (2) `MVP_Main` has no `Soundscape` yet, so nobody can hear any cue in Play mode until **Build Soundscape** runs; for now I test by adding one by hand during Play.
 
 - **Zach (Slot D), from Pak: the "how to move" line is in, and I re-ran my start-screen builder on `MVP_Main` (2026-11-15).** Branch `slot-c/how-to-move`. **High Stakes > UI > Build Start Screen + Comfort Settings** replaced the `StartLobby` and `ComfortSettings` roots in your scene; the only new object is `StartLobby/TitleHologram/Controls`, but the scene diff is large because the lobby is recreated with new ids. `WorldBuilder.BuildMain` already calls `StartScreenBuilder.AddTo`, so a world rebuild keeps it — nothing to wire. Play check still PASS (12). Round 1 is unblocked on my side; Q1 can now be asked without the 30-second hint.
 

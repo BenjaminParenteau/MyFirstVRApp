@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using HighStakes.Dialogue;
 using HighStakes.Environment;
+using HighStakes.Environment.Audio;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -104,6 +105,7 @@ namespace HighStakes.UI
             if (line == null || !LeadsLogic.Add(leads, line.lead))
                 return;
             quotes.Add(line.subtitle ?? "");
+            Soundscape.Play("ui.lead.written");
             Refresh();
         }
 

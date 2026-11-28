@@ -1,3 +1,4 @@
+using HighStakes.Environment.Audio;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -67,6 +68,8 @@ namespace HighStakes.UI
         {
             if (spread < 0 || spread >= leftSpreads.Length)
                 return;
+            if (spread != Current)
+                Soundscape.Play("ui.notebook.page");
             Current = spread;
             for (int i = 0; i < leftSpreads.Length; i++)
             {

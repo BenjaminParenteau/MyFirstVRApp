@@ -1,0 +1,163 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6ed8fe313588e3c4980c4f4cf5a167bf, type: 3}
+  m_Name: CueSet_UI
+  m_EditorClassIdentifier: Assembly-CSharp::HighStakes.Environment.Audio.SoundCueSet
+  slot: C
+  cues:
+  - id: ui.press
+    clips:
+    - {fileID: 8300000, guid: 7363416eb32864f9e939c2d1cf9e1120, type: 3}
+    - {fileID: 8300000, guid: 0435df721926e43bf942904d4661b528, type: 3}
+    - {fileID: 8300000, guid: f7463ed84772c4190a5d6198335faf3c, type: 3}
+    - {fileID: 8300000, guid: d5e3c23763be843e982abfcdf2d6d68b, type: 3}
+    bus: 2
+    volume: 0.55
+    pitchJitter: 0.3
+    spatial: 0
+    minDistance: 0.6
+    maxDistance: 18
+    loop: 0
+  - id: ui.press.deny
+    clips:
+    - {fileID: 8300000, guid: e41eeece344464cb882e32aded371a4c, type: 3}
+    bus: 2
+    volume: 0.5
+    pitchJitter: 0.25
+    spatial: 0
+    minDistance: 0.6
+    maxDistance: 18
+    loop: 0
+  - id: ui.notebook.open
+    clips:
+    - {fileID: 8300000, guid: a931e8d1f12c641b4ae56ed3462af671, type: 3}
+    bus: 2
+    volume: 0.55
+    pitchJitter: 0.25
+    spatial: 0
+    minDistance: 0.6
+    maxDistance: 18
+    loop: 0
+  - id: ui.notebook.close
+    clips:
+    - {fileID: 8300000, guid: 9e5ff3bec78864e6eaf4cf26da0d26c9, type: 3}
+    bus: 2
+    volume: 0.5
+    pitchJitter: 0.25
+    spatial: 0
+    minDistance: 0.6
+    maxDistance: 18
+    loop: 0
+  - id: ui.notebook.page
+    clips:
+    - {fileID: 8300000, guid: 4a5392327690044bd8ec7d91282b8872, type: 3}
+    - {fileID: 8300000, guid: f82edc4e2e7d94866b29c04d8131ace1, type: 3}
+    - {fileID: 8300000, guid: 2c86d441b34574b2e9b3d6b80f46d036, type: 3}
+    bus: 2
+    volume: 0.45
+    pitchJitter: 0.4
+    spatial: 0
+    minDistance: 0.6
+    maxDistance: 18
+    loop: 0
+  - id: ui.notebook.item
+    clips:
+    - {fileID: 8300000, guid: e6704db99987b4c6a8d413afd4c357fe, type: 3}
+    - {fileID: 8300000, guid: 25ebae34829b542a8b1225a01e527559, type: 3}
+    bus: 2
+    volume: 0.5
+    pitchJitter: 0.3
+    spatial: 0
+    minDistance: 0.6
+    maxDistance: 18
+    loop: 0
+  - id: ui.lead.written
+    clips:
+    - {fileID: 8300000, guid: 95f6b3acc55c84c9a87ba640da077366, type: 3}
+    - {fileID: 8300000, guid: 3f8d646c4287648a78bcb4f708b179a5, type: 3}
+    bus: 2
+    volume: 0.4
+    pitchJitter: 0.3
+    spatial: 0
+    minDistance: 0.6
+    maxDistance: 18
+    loop: 0
+  - id: ui.watch.raise
+    clips:
+    - {fileID: 8300000, guid: d7780b0af8e1140e8b846dfe6b87de8d, type: 3}
+    bus: 2
+    volume: 0.3
+    pitchJitter: 0.25
+    spatial: 0
+    minDistance: 0.6
+    maxDistance: 18
+    loop: 0
+  - id: ui.watch.alert
+    clips:
+    - {fileID: 8300000, guid: 55f10232d13ba434888cc4943596e0ae, type: 3}
+    bus: 2
+    volume: 0.45
+    pitchJitter: 0.1
+    spatial: 0
+    minDistance: 0.6
+    maxDistance: 18
+    loop: 0
+  - id: ui.travel
+    clips:
+    - {fileID: 8300000, guid: b428f6ae9d8af4622b9c1daabc367a83, type: 3}
+    bus: 2
+    volume: 0.55
+    pitchJitter: 0.1
+    spatial: 0
+    minDistance: 0.6
+    maxDistance: 18
+    loop: 0
+  - id: ui.start.select
+    clips:
+    - {fileID: 8300000, guid: a3be45f0ea76a4a2e945c61946554a19, type: 3}
+    bus: 2
+    volume: 0.5
+    pitchJitter: 0.2
+    spatial: 0
+    minDistance: 0.6
+    maxDistance: 18
+    loop: 0
+  - id: ui.start.confirm
+    clips:
+    - {fileID: 8300000, guid: 2079ca9460ac14bde8911758cc5faeab, type: 3}
+    bus: 2
+    volume: 0.6
+    pitchJitter: 0.1
+    spatial: 0
+    minDistance: 0.6
+    maxDistance: 18
+    loop: 0
+  - id: ui.tier.up
+    clips:
+    - {fileID: 8300000, guid: d8e3badf540374da69ee77f4babf73c7, type: 3}
+    bus: 2
+    volume: 0.7
+    pitchJitter: 0.1
+    spatial: 0
+    minDistance: 0.6
+    maxDistance: 18
+    loop: 0
+  - id: ui.bubble
+    clips:
+    - {fileID: 8300000, guid: 9b7ab36295676423f8d5d6151481d47c, type: 3}
+    bus: 2
+    volume: 0.4
+    pitchJitter: 0.3
+    spatial: 0
+    minDistance: 0.6
+    maxDistance: 18
+    loop: 0

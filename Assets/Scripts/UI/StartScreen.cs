@@ -1,4 +1,5 @@
 using HighStakes.Environment;
+using HighStakes.Environment.Audio;
 using TMPro;
 using UnityEngine;
 using UnityEngine.XR;
@@ -38,6 +39,7 @@ namespace HighStakes.UI
         void Press(int row)
         {
             if (settings != null) settings.Toggle(row);
+            Soundscape.Play("ui.start.select");
             Refresh(row);
         }
 
@@ -45,6 +47,7 @@ namespace HighStakes.UI
         {
             var flow = SceneFlow.Instance;
             if (flow == null) return;
+            Soundscape.Play("ui.start.confirm");
             flow.Begin(() =>
             {
                 DoorPortal.MoveRig(startPoint);

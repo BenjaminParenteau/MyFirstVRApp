@@ -1,3 +1,4 @@
+using HighStakes.Environment.Audio;
 using Unity.XR.CoreUtils;
 using UnityEngine;
 
@@ -71,6 +72,8 @@ namespace HighStakes.UI
             if (shown == value)
                 return;
             shown = value;
+            if (value && !alwaysVisible)
+                Soundscape.Play("ui.watch.raise");
             if (face != null)
                 face.SetActive(value);
         }

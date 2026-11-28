@@ -1,3 +1,4 @@
+using HighStakes.Environment.Audio;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -83,6 +84,8 @@ namespace HighStakes.UI
                 Pose(head, out var position, out var rotation);
                 transform.SetPositionAndRotation(position, rotation);
             }
+            if (value != wantOpen)
+                Soundscape.Play(value ? "ui.notebook.open" : "ui.notebook.close");
             wantOpen = value;
         }
 
