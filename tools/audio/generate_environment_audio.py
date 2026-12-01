@@ -19,7 +19,7 @@ import numpy as np
 
 from synth import (
     SR, bandpass, buzz, chime, env_ad, env_adsr, fade, hum, loopable, lowpass, metallic, mix,
-    noise, noise_burst, normalize, place, report, rng, save_wav, seconds, silence, sweep, t, thump, tone, variants,
+    noise, noise_burst, place, report, rng, save_wav, seconds, silence, sweep, t, thump, tone, variants,
 )
 
 FOLDER = "Assets/Content/Environment/Audio"
@@ -27,12 +27,24 @@ BED = 16.25          # seconds rendered per bed; loopable() trims the 0.25 s cro
 paths = []
 
 
-def out(name: str, sig: np.ndarray, stereo: bool = False, peak: float | None = None) -> None:
-    """Save one clip. `peak` sets a quieter level than the -3 dBFS default for beds meant to sit low."""
-    if peak is None:
+def out(name: str, sig: np.ndarray, stereo: bool = False, rms_db: float | None = None) -> None:
+    """Save one clip. One-shots are peak-normalised (synth's -3 dBFS default) and balanced in the game.
+
+    Beds pass `rms_db` instead: they are set by average loudness, not by their loudest sample. Peak-normalising a bed
+    makes a dense one (a crowd) several times louder than a sparse one (a hum) at the same peak, which is how the
+    casino floor ended up 7 dB louder than the VIP lounge and loud enough to bury the Guide. The targets sit well
+    under speech so his voice always reads; the peak is still capped at -3 dBFS.
+    """
+    if rms_db is None:
         paths.append(save_wav(f"{FOLDER}/{name}.wav", sig, stereo=stereo))
-    else:
-        paths.append(save_wav(f"{FOLDER}/{name}.wav", normalize(sig, peak), stereo=stereo, norm=False))
+        return
+    x = np.asarray(sig, dtype=np.float64)
+    rms = float(np.sqrt(np.mean(x * x)))
+    x = x * (10.0 ** (rms_db / 20.0) / max(rms, 1e-9))
+    peak = float(np.max(np.abs(x)))
+    if peak > 0.708:
+        x = x * (0.708 / peak)       # never clip: a transient-heavy bed lands a little under its target instead
+    paths.append(save_wav(f"{FOLDER}/{name}.wav", x, stereo=stereo, norm=False))
 
 
 def hz(midi: float) -> float:
@@ -292,19 +304,20 @@ def breath(inhale: bool, seed: int) -> np.ndarray:
 
 def main() -> None:
     print("Music beds")
-    out("MUS_Floor", mus_floor(), stereo=True)
-    out("MUS_Tense", mus_tense(), stereo=True, peak=0.5)
-    out("MUS_Vault", mus_vault(), stereo=True, peak=0.35)
-    out("MUS_Lobby", mus_lobby(), stereo=True)
-    out("MUS_Blackout", mus_blackout(), stereo=True, peak=0.25)
+    # Average loudness in dBFS before the bus (Music 0.7, Ambience 0.8). Speech sits around -20, so beds stay under it.
+    out("MUS_Floor", mus_floor(), stereo=True, rms_db=-28)
+    out("MUS_Tense", mus_tense(), stereo=True, rms_db=-29)
+    out("MUS_Vault", mus_vault(), stereo=True, rms_db=-32)
+    out("MUS_Lobby", mus_lobby(), stereo=True, rms_db=-25)      # alone on the start screen, nothing to sit under
+    out("MUS_Blackout", mus_blackout(), stereo=True, rms_db=-36)
 
     print("Room tones")
-    out("AMB_CasinoFloor", amb_casino_floor(), stereo=True)
-    out("AMB_Vip", amb_vip(), stereo=True, peak=0.5)
-    out("AMB_Hallway", amb_hallway(), stereo=True, peak=0.45)
-    out("AMB_BackOfHouse", amb_back_of_house(), stereo=True, peak=0.5)
-    out("AMB_Vault", amb_vault(), stereo=True, peak=0.4)
-    out("AMB_Street", amb_street(), stereo=True, peak=0.55)
+    out("AMB_CasinoFloor", amb_casino_floor(), stereo=True, rms_db=-29)   # the busiest room, but only just
+    out("AMB_Vip", amb_vip(), stereo=True, rms_db=-31)
+    out("AMB_Hallway", amb_hallway(), stereo=True, rms_db=-31)
+    out("AMB_BackOfHouse", amb_back_of_house(), stereo=True, rms_db=-30)
+    out("AMB_Vault", amb_vault(), stereo=True, rms_db=-31)
+    out("AMB_Street", amb_street(), stereo=True, rms_db=-30)
 
     print("Footsteps")
     for n, surface in enumerate(STEP):

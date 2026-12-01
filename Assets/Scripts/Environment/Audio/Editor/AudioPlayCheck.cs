@@ -144,12 +144,22 @@ public static class AudioPlayCheck
         foreach (var w in Wait(() => !flow.Busy && flow.CurrentScene == "MVP_Casino", "the casino to load")) yield return w;
         foreach (var w in Wait(() => BedPlaying("Music", "MUS_Floor") && BedPlaying("Ambience", "AMB_CasinoFloor"), "the casino's beds")) yield return w;
         Check(true, "the casino plays mus.floor and amb.casino_floor");
+        foreach (var w in WaitSeconds(3)) yield return w;               // let the crossfade from the lobby finish
+        foreach (var w in MeasureBeds(v => casinoDb = v)) yield return w;
 
         // A door swap with the blackout system installed: the quad must still be up when the next area loads.
         foreach (var w in Go(flow, "MVP_VIP", "VIP_HallStart")) yield return w;
         var vip = Lighting();
         Check(Playing("env.door.close"), "arriving through a door plays env.door.close");
         Check(BedPlaying("Ambience", "AMB_Vip"), "the VIP lounge plays amb.vip");
+        foreach (var w in WaitSeconds(3)) yield return w;
+        float vipDb = 0f;
+        foreach (var w in MeasureBeds(v => vipDb = v)) yield return w;
+        // The casino floor used to come out around -13 dBFS, 7 dB over the lounge and loud enough to bury the Guide
+        // (beds were peak-normalised, so the dense crowd bed carried far more energy than the rest).
+        Check(casinoDb <= MaxBedDb && vipDb <= MaxBedDb && Mathf.Abs(casinoDb - vipDb) <= MaxBedSpreadDb,
+              $"the background mix sits under the Guide and the rooms are balanced: casino {casinoDb:0.0} dBFS, " +
+              $"VIP {vipDb:0.0} dBFS (each at most {MaxBedDb}, within {MaxBedSpreadDb} dB of each other)");
         foreach (var w in Go(flow, "MVP_Casino", "Casino_VIP")) yield return w;
         var casino = Lighting();
         Check(loads.Count >= 2 && loads.All(l => l.QuadUp),
@@ -197,6 +207,42 @@ public static class AudioPlayCheck
     }
 
     // ------------------------------------------------------------------------------------------------ helpers
+
+    /// <summary>The Guide's lines sit around -18 dBFS; the beds must stay well under him.</summary>
+    const float MaxBedDb = -22f;
+    const float MaxBedSpreadDb = 4f;
+    static float casinoDb;
+
+    /// <summary>
+    /// The listener's actual output over two seconds with only the music and ambience beds audible (the Guide,
+    /// loops and one-shots muted meanwhile), in dBFS RMS.
+    /// </summary>
+    static IEnumerable MeasureBeds(Action<float> result)
+    {
+        var others = Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None)
+            .Where(a => !a.mute && !a.name.StartsWith("Music_") && !a.name.StartsWith("Ambience_")).ToArray();
+        foreach (var a in others) a.mute = true;
+        var data = new float[4096];
+        double sum = 0;
+        long n = 0;
+        double until = EditorApplication.timeSinceStartup + 2.0;
+        while (EditorApplication.timeSinceStartup < until)
+        {
+            AudioListener.GetOutputData(data, 0);
+            foreach (var x in data) sum += x * x;
+            n += data.Length;
+            yield return null;
+        }
+        foreach (var a in others) if (a != null) a.mute = false;
+        float rms = n > 0 ? (float)Math.Sqrt(sum / n) : 0f;
+        result(20f * Mathf.Log10(Mathf.Max(rms, 1e-6f)));
+    }
+
+    static IEnumerable WaitSeconds(double seconds)
+    {
+        double until = EditorApplication.timeSinceStartup + seconds;
+        while (EditorApplication.timeSinceStartup < until) yield return null;
+    }
 
     static IEnumerable Go(SceneFlow flow, string scene, string arrival)
     {
