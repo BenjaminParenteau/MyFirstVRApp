@@ -1,4 +1,5 @@
 using System.Collections;
+using HighStakes.Environment.Audio;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.XR.Interaction.Toolkit;
@@ -8,15 +9,18 @@ namespace HighStakes.TableGames
 {
     /// <summary>
     /// A thing the player can press. Wraps the XR toolkit so table code never references it directly. Fires on
-    /// select (ray or direct interactor) and dips. Haptics come from the rig's controllers, which buzz on any select.
+    /// select (ray or direct interactor), dips and clicks (Pak's <c>ui.press</c> cue unless a prefab sets another).
+    /// Haptics come from the rig's controllers, which buzz on any select.
     /// A value button (a target step, a chip size) can repeat while held, faster the longer it is held.
     /// </summary>
-    // ponytail: no sound, keyboard fallback or swipe (vrstake has them); add them when a table needs one.
+    // ponytail: no keyboard fallback or swipe (vrstake has them); add them when a table needs one.
     [RequireComponent(typeof(XRSimpleInteractable))]
     public sealed class PressableButton : MonoBehaviour
     {
         [SerializeField] float pressDip = 0.006f;
         [SerializeField] float pressSeconds = 0.08f;
+        [Tooltip("Sound on every press. Set a different cue per prefab rather than editing this file; empty = silent.")]
+        [SerializeField] string cueId = "ui.press";
 
         [Header("Hold to repeat")]
         [Tooltip("Keep pressing while held: after a delay, then faster and faster. For value steps, never for bets.")]
@@ -56,6 +60,7 @@ namespace HighStakes.TableGames
         void Fire()
         {
             Pressed.Invoke();
+            if (!string.IsNullOrEmpty(cueId)) Soundscape.Play(cueId);
             if (dip == null && isActiveAndEnabled) dip = StartCoroutine(Dip());
         }
 

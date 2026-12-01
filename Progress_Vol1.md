@@ -90,7 +90,7 @@ Audio is unusually good at causing merge conflicts, because the obvious implemen
 | Ten per-digit keypad tones; code enterable in the dark | B | ⬜ |
 | ~~`WirePanelPuzzle` exposes solved state for the blackout trigger~~ | B | ✅ **not needed** — `CctvOutage.WentDown` already signals it; his file is untouched |
 | **The Guide's real voice (replaces the `say` placeholders)** | C | ⬜ |
-| UI/notebook/watch sound | C | ✅ 14 `ui.` cues in `CueSet_UI`; `ui.press` is authored but waits on Ben's one line in `PressableButton` (Open questions) |
+| UI/notebook/watch sound | C | ✅ 14 `ui.` cues in `CueSet_UI`; `ui.press` sounds on every `PressableButton` (Ben, 2026-12-01) |
 | AUDIO settings page (four bus rows) + SOUND CUES toggle | C | ⬜ |
 | Blackout Guide line set; nothing of C's glows in the dark | C | ⬜ |
 | StyleGuide §11 audio standards; §7 audio memory budget | D | ⬜ |
@@ -387,6 +387,7 @@ Format: `- YYYY-MM-DD · <what changed> (<commit or branch>)`
 
 ### Slot A log
 
+- 2026-12-01 · Buttons click: `PressableButton` plays Pak's `ui.press` cue on every press (each hold-to-repeat step too), so every notebook tab, watch row, keypad, table and start-screen button sounds. A per-prefab `cueId` field (empty = silent) gives a button its own sound without editing the file. Safe with no `Soundscape` in the scene (silent, by design). 371 EditMode tests pass, 1 skipped by design; a headless Play check pressed a real button through `XRInteractionManager` and heard a `ui.press` variant. Not yet heard in `MVP_Main`, which has no `Soundscape` until Zach runs **Build Soundscape**.
 - 2026-11-01 · Menus: a start screen in `MVP_Main` (dark lobby, HIGH STAKES title hologram, console table with MOVE / TURN / START NIGHT / QUIT; the casino loads only on START NIGHT) and a SETTINGS spread in the notebook (third side tab, gear icon): COMFORT rows for move (smooth / teleport), turn (snap / smooth), vignette and seated mode, each pressed to switch, with a note on what it does; GAME page with RESUME, QUIT GAME and the controls. `Environment/ComfortSettings` applies the choices to the rig (starter `ControllerInputActionManager`, XRI tunneling vignette, seated lift) and saves them in PlayerPrefs; pure `SettingsLogic` + 4 tests. `SceneFlow.waitForStart` / `Begin`; `StartScreenBuilder` (also called by `WorldBuilder.BuildMain`); the bar PIN and security office play checks press START NIGHT. No restart option: keycards and solved puzzles are static for the session. Fixed Pak's Guide word-count test (the sentence has 5 words, not 4). 277 EditMode tests pass, 1 skipped by design; headless Play check (14 checks) presses the real buttons: lobby waits, MOVE / TURN switch the sticks, START NIGHT loads the casino at its start, SETTINGS tab, vignette and seated rows, RESUME closes the book, choices saved. Seated lift needs a headset to verify (no tracking in batch).
 
 - 2026-10-20 · Plan for LOD and occlusion culling (WIP, not started): baseline the Quest 3 APK per area, LODs on the Pit Boss and future NPCs (Unity 6 Mesh LOD, LODGroup fallback), occluder/occludee flags in the world builders with occlusion baked in `BuildAndBake`, then measure again. `docs/plans/LodAndOcclusion.md`.
@@ -568,7 +569,7 @@ Things the team agreed on that aren't obvious from the code.
 
 ## Open questions / blockers
 
-- **Ben (Slot A), from Pak: one line in `PressableButton`, please (2026-11-19).** Per the Milestone 6 README's shared-file rule, the button sound is mine to author and yours to call. The clip is in `CueSet_UI` (4 variants) — add `using HighStakes.Environment.Audio;` and `Soundscape.Play("ui.press");` where `PressableButton` fires `Pressed`. That one line sounds every notebook tab, watch row, keypad and start-screen button. If a button needs its own sound, a cue-id field on the component is the way, not a branch in the file.
+- ~~**Ben (Slot A), from Pak: one line in `PressableButton`, please (2026-11-19).**~~ **Done 2026-12-01 (Ben):** the call is in `Fire()`, with a `cueId` field per prefab as suggested. Per the Milestone 6 README's shared-file rule, the button sound is mine to author and yours to call. The clip is in `CueSet_UI` (4 variants) — add `using HighStakes.Environment.Audio;` and `Soundscape.Play("ui.press");` where `PressableButton` fires `Pressed`. That one line sounds every notebook tab, watch row, keypad and start-screen button. If a button needs its own sound, a cue-id field on the component is the way, not a branch in the file.
 
 - **Zach (Slot D), from Pak: two small things from the audio merge (2026-11-19).** (1) `Assets/Scripts/Environment/Audio.meta` and `Blackout.meta` aren't committed, so Unity makes new ones (with different GUIDs) on every machine — yours to add. (2) `MVP_Main` has no `Soundscape` yet, so nobody can hear any cue in Play mode until **Build Soundscape** runs; for now I test by adding one by hand during Play.
 
