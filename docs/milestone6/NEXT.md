@@ -5,6 +5,15 @@ it says otherwise. Status and the full checklist live in
 [Progress_Vol1.md](../../Progress_Vol1.md#milestone-6--audio-spatial-sound-and-the-blackout-mode); the split and
 the per-member briefs are in [README.md](README.md).
 
+## Update 2026-12-01 (Ben) - steps 1 to 3 below are done
+
+`Validate Cues` passes (0 errors), `Build Soundscape` has run on `MVP_Main`, and
+`tools/audio/generate_environment_audio.py` exists and has been run, so the game is no longer silent. A new
+**High Stakes > Audio > Run Audio Play Check** passes 25/25, including the blackout restoring lighting after a
+door swap in the dark. Several integration bugs were fixed on the way (the blackout fighting SceneFlow's fade
+quad, lightmap bookkeeping, breathing always at maximum, double UI sounds) - see the Slot A log in
+Progress_Vol1.md. Next for Slot D is step 4: `FootstepAudio`, `SoundEmitters`, `BlackoutRun`.
+
 ## The one-line summary
 
 **The plumbing is built and tested; nothing has been heard yet.** The audio system, the validator and the whole

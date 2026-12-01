@@ -43,6 +43,7 @@ namespace HighStakes.UI
         private readonly List<string> leads = new List<string>();
         private readonly List<string> quotes = new List<string>(); // the Guide's words for each lead, same order
         private readonly List<GuideVoice> voices = new List<GuideVoice>();
+        private bool leadPending;
         private Vector3[] pinSpots;
         private string currentScene;
 
@@ -71,7 +72,11 @@ namespace HighStakes.UI
             SceneManager.sceneLoaded -= OnSceneLoaded;
             foreach (var voice in voices)
             {
-                if (voice != null) voice.LineStarted -= OnLineStarted;
+                if (voice != null)
+                {
+                    voice.LineStarted -= OnLineStarted;
+                    voice.LineFinished -= OnLineFinished;
+                }
             }
             voices.Clear();
         }
@@ -97,6 +102,7 @@ namespace HighStakes.UI
                     continue;
                 voices.Add(voice);
                 voice.LineStarted += OnLineStarted;
+                voice.LineFinished += OnLineFinished;
             }
         }
 
@@ -105,8 +111,17 @@ namespace HighStakes.UI
             if (line == null || !LeadsLogic.Add(leads, line.lead))
                 return;
             quotes.Add(line.subtitle ?? "");
-            Soundscape.Play("ui.lead.written");
+            leadPending = true;
             Refresh();
+        }
+
+        // The pen scratch waits until he has finished the line, so it never lands on top of his voice or the watch chime.
+        private void OnLineFinished()
+        {
+            if (!leadPending)
+                return;
+            leadPending = false;
+            Soundscape.Play("ui.lead.written");
         }
 
         private void Refresh()

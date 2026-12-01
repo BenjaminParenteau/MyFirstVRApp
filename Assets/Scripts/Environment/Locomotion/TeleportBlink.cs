@@ -1,3 +1,4 @@
+using HighStakes.Environment.Audio;
 using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion;
@@ -59,6 +60,8 @@ namespace HighStakes.Environment
             if (SceneFlow.Instance != null && SceneFlow.Instance.Busy) return;
             alpha = 1f;
             SetFade(1f);
+            var head = Camera.main;
+            if (head != null) Soundscape.PlayAt("env.teleport.arrive", head.transform.position);
         }
 
         void SetFade(float value)

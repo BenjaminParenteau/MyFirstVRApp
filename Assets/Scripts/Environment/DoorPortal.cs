@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using HighStakes.Environment.Audio;
 using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
@@ -81,10 +82,12 @@ namespace HighStakes.Environment
 
         void Travel(XROrigin origin)
         {
+            Soundscape.PlayAt("env.door.open", transform.position);
             if (TryGetArrival(targetId, out var arrivalPoint))
             {
                 s_blockedUntil = Time.time + Cooldown;
                 Teleport(origin, arrivalPoint.position, arrivalPoint.rotation);
+                Soundscape.PlayAt("env.door.close", arrivalPoint.position);
                 return;
             }
             // The target lives in another scene: SceneFlow fades out, swaps scenes and calls MoveRig.
@@ -109,6 +112,7 @@ namespace HighStakes.Environment
             s_blockedUntil = Time.time + Cooldown;
             var origin = FindFirstObjectByType<XROrigin>();
             if (origin != null) Teleport(origin, arrivalPoint.position, arrivalPoint.rotation);
+            Soundscape.PlayAt("env.door.close", arrivalPoint.position);   // the door shutting behind the player
         }
 
         /// <summary>Re-arms the doors after a scene change that found no arrival point.</summary>

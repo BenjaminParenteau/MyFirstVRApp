@@ -72,7 +72,10 @@ namespace HighStakes.UI
             Apply();
         }
 
-        public void SetOpen(bool value)
+        public void SetOpen(bool value) => SetOpen(value, true);
+
+        /// <summary>Opens or closes the book; <paramref name="withSound"/> false when the caller plays its own cue for it.</summary>
+        public void SetOpen(bool value, bool withSound)
         {
             if (value && !wantOpen)
             {
@@ -84,7 +87,7 @@ namespace HighStakes.UI
                 Pose(head, out var position, out var rotation);
                 transform.SetPositionAndRotation(position, rotation);
             }
-            if (value != wantOpen)
+            if (value != wantOpen && withSound)
                 Soundscape.Play(value ? "ui.notebook.open" : "ui.notebook.close");
             wantOpen = value;
         }

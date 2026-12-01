@@ -33,9 +33,6 @@ namespace HighStakes.Environment.Blackout
         [Tooltip("The black quad in front of the headset camera, shared with SceneFlow. Masks the teardown.")]
         [SerializeField] private Renderer fade;
 
-        [Tooltip("How often to re-apply darkness while it is dark, so an area loaded mid-blackout goes dark too (s).")]
-        [SerializeField, Min(0.1f)] private float rescanSeconds = 0.4f;
-
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
         /// <summary>The live instance, or null.</summary>
@@ -63,10 +60,17 @@ namespace HighStakes.Environment.Blackout
         bool wantDark;
         float stageElapsed;
         bool tornDown;
-        float nextRescan;
+        bool maskShown;
         MaterialPropertyBlock block;
 
+        // Baked light is taken away per renderer (its lightmap index), never by replacing LightmapSettings.lightmaps:
+        // that array is one global list Unity maintains as areas load and unload, and overwriting it leaves Unity's
+        // bookkeeping wrong after the lights come back (an unloaded area's lightmaps left resident, a loaded one's
+        // missing). Render settings follow the active scene, so they are captured per scene name.
+        readonly Dictionary<Renderer, int> savedLightmapIndex = new Dictionary<Renderer, int>();
         readonly Dictionary<string, SceneLighting> savedScenes = new Dictionary<string, SceneLighting>();
+        static readonly List<Renderer> rendererScratch = new List<Renderer>();
+        const int NoLightmap = 0xFFFF;
         readonly List<Light> killedLights = new List<Light>();
         readonly List<ReflectionProbe> killedProbes = new List<ReflectionProbe>();
         readonly Dictionary<Camera, CameraClear> savedCameras = new Dictionary<Camera, CameraClear>();
@@ -108,11 +112,19 @@ namespace HighStakes.Environment.Blackout
             block = new MaterialPropertyBlock();
         }
 
+        void OnEnable()
+        {
+            SceneManager.sceneLoaded += OnSceneLoaded;
+            SceneManager.activeSceneChanged += OnActiveSceneChanged;
+        }
+
         void OnDisable()
         {
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            SceneManager.activeSceneChanged -= OnActiveSceneChanged;
             // Unconditional: whatever state we were in, the player must not be left in the dark.
             if (tornDown) RestoreAll();
-            SetFade(0f);
+            if (maskShown) SetFade(0f);
             Stage = BlackoutStage.Off;
             wantDark = false;
             if (Instance == this) Instance = null;
@@ -134,16 +146,36 @@ namespace HighStakes.Environment.Blackout
             }
 
             // The mask follows the darkness ramp; at full dark it is transparent again and the world itself is black.
-            float darkness = BlackoutLogic.Darkness(Stage, stageElapsed);
-            SetFade(Stage == BlackoutStage.Dark ? 0f : darkness);
+            // The quad is shared with SceneFlow and TeleportBlink, so it is only written while this mode is ramping
+            // (and once to clear it): writing it every frame would hide their fades and show every door swap.
+            bool ramping = Stage == BlackoutStage.PowerDown || Stage == BlackoutStage.PowerUp;
+            if (ramping)
+            {
+                SetFade(BlackoutLogic.Darkness(Stage, stageElapsed));
+                maskShown = true;
+            }
+            else if (maskShown)
+            {
+                SetFade(0f);
+                maskShown = false;
+            }
 
             Soundscape.SetBlackout(BlackoutLogic.IsDarkEnoughToNeedSound(Stage));
+        }
 
-            if (Stage == BlackoutStage.Dark && Time.unscaledTime >= nextRescan)
-            {
-                nextRescan = Time.unscaledTime + rescanSeconds;
-                ApplyDarkness();        // an area loaded mid-blackout arrives fully lit; darken it too
-            }
+        // An area loaded mid-blackout arrives fully lit (Unity adds its lightmaps and turns on its lights). Save what
+        // it brought before darkening it, so the lights can come back on in that room too.
+        void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (!tornDown) return;
+            ApplyDarkness();
+        }
+
+        // RenderSettings follow the active scene, so the new area's ambient and skybox only appear here.
+        void OnActiveSceneChanged(Scene previous, Scene next)
+        {
+            if (!tornDown) return;
+            ApplyDarkness();
         }
 
         void OnStageEntered(BlackoutStage stage)
@@ -154,7 +186,6 @@ namespace HighStakes.Environment.Blackout
                     // The screen is already masked to black, so the teardown is invisible.
                     ApplyDarkness();
                     tornDown = true;
-                    nextRescan = Time.unscaledTime + rescanSeconds;
                     Changed?.Invoke(true);
                     Debug.Log($"[Blackout] Lights out ({Reason}).");
                     break;
@@ -178,8 +209,8 @@ namespace HighStakes.Environment.Blackout
         // ---------------------------------------------------------------- going dark
 
         /// <summary>
-        /// Darken everything currently loaded, capturing anything not already captured. Idempotent, so it is safe
-        /// to call repeatedly — which is how an area loaded during a blackout gets darkened.
+        /// Darken everything currently loaded, capturing render settings not already captured. Idempotent, so it is
+        /// safe to call again when an area loads or becomes active during a blackout.
         /// </summary>
         void ApplyDarkness()
         {
@@ -193,9 +224,24 @@ namespace HighStakes.Environment.Blackout
                 killedLights.Add(light);
             }
 
-            // Baked light. This is the one people forget: without it, a lightmapped room stays lit.
-            if (LightmapSettings.lightmaps != null && LightmapSettings.lightmaps.Length > 0)
-                LightmapSettings.lightmaps = new LightmapData[0];
+            // Baked light. This is the one people forget: without it, a lightmapped room stays lit. Each lightmapped
+            // renderer is switched to "no lightmap" (and remembered), so it falls back to the ambient probe below.
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+            {
+                var scene = SceneManager.GetSceneAt(i);
+                if (!scene.isLoaded) continue;
+                foreach (var root in scene.GetRootGameObjects())
+                {
+                    root.GetComponentsInChildren(true, rendererScratch);
+                    foreach (var r in rendererScratch)
+                    {
+                        if (r == null || r.lightmapIndex < 0 || r.lightmapIndex >= 0xFFFE || savedLightmapIndex.ContainsKey(r)) continue;
+                        savedLightmapIndex[r] = r.lightmapIndex;
+                        r.lightmapIndex = NoLightmap;
+                    }
+                }
+            }
+            rendererScratch.Clear();
 
             // Ambient, skybox, reflections, fog — each a way for light to survive the above.
             RenderSettings.ambientMode = AmbientMode.Flat;
@@ -204,6 +250,7 @@ namespace HighStakes.Environment.Blackout
             RenderSettings.ambientEquatorColor = Color.black;
             RenderSettings.ambientGroundColor = Color.black;
             RenderSettings.ambientIntensity = 0f;
+            RenderSettings.ambientProbe = new SphericalHarmonicsL2();   // what unlit-by-lightmap renderers actually sample
             RenderSettings.skybox = null;
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
             RenderSettings.customReflectionTexture = null;
@@ -234,14 +281,13 @@ namespace HighStakes.Environment.Blackout
 
             savedScenes[key] = new SceneLighting
             {
-                Lightmaps = LightmapSettings.lightmaps,
-                LightmapsMode = LightmapSettings.lightmapsMode,
                 AmbientMode = RenderSettings.ambientMode,
                 Ambient = RenderSettings.ambientLight,
                 AmbientSky = RenderSettings.ambientSkyColor,
                 AmbientEquator = RenderSettings.ambientEquatorColor,
                 AmbientGround = RenderSettings.ambientGroundColor,
                 AmbientIntensity = RenderSettings.ambientIntensity,
+                AmbientProbe = RenderSettings.ambientProbe,
                 Skybox = RenderSettings.skybox,
                 ReflectionMode = RenderSettings.defaultReflectionMode,
                 CustomReflection = RenderSettings.customReflectionTexture,
@@ -270,6 +316,11 @@ namespace HighStakes.Environment.Blackout
                 }
             savedCameras.Clear();
 
+            // Renderers of areas unloaded during the blackout are gone (null keys); the rest get their lightmap back.
+            foreach (var pair in savedLightmapIndex)
+                if (pair.Key != null) pair.Key.lightmapIndex = pair.Value;
+            savedLightmapIndex.Clear();
+
             // Restore the scene that is active now, and remember the rest in case the player walked back.
             string active = SceneManager.GetActiveScene().name;
             if (savedScenes.TryGetValue(active, out var saved)) Apply(saved);
@@ -285,14 +336,13 @@ namespace HighStakes.Environment.Blackout
 
         static void Apply(SceneLighting s)
         {
-            LightmapSettings.lightmapsMode = s.LightmapsMode;
-            LightmapSettings.lightmaps = s.Lightmaps;
             RenderSettings.ambientMode = s.AmbientMode;
             RenderSettings.ambientLight = s.Ambient;
             RenderSettings.ambientSkyColor = s.AmbientSky;
             RenderSettings.ambientEquatorColor = s.AmbientEquator;
             RenderSettings.ambientGroundColor = s.AmbientGround;
             RenderSettings.ambientIntensity = s.AmbientIntensity;
+            RenderSettings.ambientProbe = s.AmbientProbe;
             RenderSettings.skybox = s.Skybox;
             RenderSettings.defaultReflectionMode = s.ReflectionMode;
             RenderSettings.customReflectionTexture = s.CustomReflection;
@@ -316,14 +366,13 @@ namespace HighStakes.Environment.Blackout
 
         class SceneLighting
         {
-            public LightmapData[] Lightmaps;
-            public LightmapsMode LightmapsMode;
             public AmbientMode AmbientMode;
             public Color Ambient;
             public Color AmbientSky;
             public Color AmbientEquator;
             public Color AmbientGround;
             public float AmbientIntensity;
+            public SphericalHarmonicsL2 AmbientProbe;
             public Material Skybox;
             public DefaultReflectionMode ReflectionMode;
             public Texture CustomReflection;

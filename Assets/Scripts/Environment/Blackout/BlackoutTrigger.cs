@@ -28,8 +28,9 @@ namespace HighStakes.Environment.Blackout
                  "the player connects the two.")]
         [SerializeField, Min(0f)] private float delaySeconds = 1.1f;
 
-        [Tooltip("How long the power stays out in the story beat (s). 0 = until something else ends it.")]
-        [SerializeField, Min(0f)] private float holdSeconds = 0f;
+        [Tooltip("How long the power stays out in the story beat (s), then the backup generator brings it back. " +
+                 "0 = until something else calls BlackoutMode.End (nothing does yet, so the session would stay dark).")]
+        [SerializeField, Min(0f)] private float holdSeconds = 60f;
 
         float fireAt = -1f;
         float endAt = -1f;
@@ -47,6 +48,11 @@ namespace HighStakes.Environment.Blackout
         void OnFeedCut(string sceneName)
         {
             if (!allowed || BlackoutMode.IsActive) return;
+            // WirePanelPuzzle leaves this sound to us when we're installed. The player is standing at the panel when
+            // they solve it, so play it where they are rather than at this object (MVP_Main's origin, out of earshot).
+            var head = Camera.main;
+            if (head != null) Soundscape.PlayAt("sec.breaker.throw", head.transform.position + head.transform.forward * 0.5f);
+            else Soundscape.Play("sec.breaker.throw");
             fireAt = Time.unscaledTime + delaySeconds;
             Debug.Log($"[Blackout] Breaker thrown (feed '{sceneName}' down) — lights out in {delaySeconds:0.0}s.");
         }
@@ -58,7 +64,8 @@ namespace HighStakes.Environment.Blackout
             if (fireAt >= 0f && now >= fireAt)
             {
                 fireAt = -1f;
-                Soundscape.PlayAt("sec.breaker.throw", transform.position);   // Ashton's cue, his to author
+                var head = Camera.main;
+                if (head != null) Soundscape.PlayAt("dark.power.down", head.transform.position + Vector3.up * 2f);
                 BlackoutMode.Begin("breaker");
                 endAt = holdSeconds > 0f ? now + holdSeconds + BlackoutLogic.PowerDownSeconds : -1f;
             }
@@ -66,6 +73,8 @@ namespace HighStakes.Environment.Blackout
             if (endAt >= 0f && now >= endAt)
             {
                 endAt = -1f;
+                var head = Camera.main;
+                if (head != null) Soundscape.PlayAt("dark.power.up", head.transform.position + Vector3.up * 2f);
                 BlackoutMode.End();
             }
         }

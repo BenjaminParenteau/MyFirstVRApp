@@ -66,10 +66,15 @@ namespace HighStakes.UI
         /// flicker at the edge: it turns on above <paramref name="showDot"/> and only turns off below
         /// <paramref name="hideDot"/> (hideDot must be lower than showDot).
         /// </summary>
+        /// <summary>How much further than maxDistance a face that is already showing stays up.</summary>
+        public const float DistanceHysteresis = 1.15f;
+
         public static bool ShouldShowFace(bool currentlyShown, float facingDot, float distance,
                                           float showDot, float hideDot, float maxDistance)
         {
-            if (distance > maxDistance)
+            // Same hysteresis on distance as on angle: once shown it holds out to 15% further, so tracking jitter at the
+            // edge doesn't flicker the face (and, since it chirps when it appears, doesn't chirp over and over).
+            if (distance > (currentlyShown ? maxDistance * DistanceHysteresis : maxDistance))
                 return false;
 
             return currentlyShown ? facingDot >= hideDot : facingDot >= showDot;

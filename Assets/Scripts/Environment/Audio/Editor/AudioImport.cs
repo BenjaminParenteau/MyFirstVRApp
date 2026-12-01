@@ -123,7 +123,7 @@ public static class AudioImport
         if (kind == Kind.Bed) return 64 * 1024;                       // streaming buffers only
         long samples = (long)clip.samples * (kind == Kind.OneShot ? 1 : clip.channels);
         return kind == Kind.OneShot
-            ? samples / 2                                              // ADPCM ~4 bits/sample, forced mono
+            ? samples * 2                                              // DecompressOnLoad: held as 16-bit PCM, forced mono
             : (long)(samples * 0.08);                                  // Vorbis q0.7, compressed in memory
     }
 }

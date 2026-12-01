@@ -106,6 +106,7 @@ public static class AudioBuilder
     /// </summary>
     static int ImportClips()
     {
+        AssetDatabase.Refresh();   // the generator writes wavs behind Unity's back; import them before looking
         if (!Directory.Exists(ClipFolder))
         {
             Debug.Log($"[Audio] No clips yet at {ClipFolder} — run " +
@@ -276,9 +277,9 @@ public static class AudioBuilder
 
         // Proximity rides on the player's head, so its minDistance is wide enough that it never attenuates —
         // it is modulated by BlackoutProximity instead, through the loop handle.
-        Loop3D("dark.proximity", "SFX_Proximity", SoundBus.Sfx, 0.35f, 2f, 12f),
+        Loop3D("dark.proximity", "SFX_Proximity_Loop", SoundBus.Sfx, 0.35f, 2f, 12f),
 
         // The objective beacon: how a blind player finds the way out at all.
-        Loop3D("dark.beacon", "SFX_Beacon", SoundBus.Ambience, 0.7f, 1.5f, 25f),
+        Loop3D("dark.beacon", "SFX_Beacon_Loop", SoundBus.Ambience, 0.7f, 1.5f, 25f),
     };
 }

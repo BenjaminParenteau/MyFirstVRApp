@@ -130,7 +130,10 @@ public static class CueValidator
                 }
 
                 bool shouldBeSpatial = SoundscapeLogic.ShouldBeSpatial(cue.id);
-                if (cue.spatial != shouldBeSpatial)
+                // An area's room tone (one of SoundscapeLogic.BedsFor's ambience beds) is 2D by definition: it is the
+                // whole room, played by the bed player, not an emitter somewhere in it.
+                bool areaBed = cue.loop && !cue.spatial && SoundscapeLogic.IsAreaBed(cue.id);
+                if (cue.spatial != shouldBeSpatial && !areaBed)
                 {
                     warnings++;
                     sb.AppendLine(shouldBeSpatial

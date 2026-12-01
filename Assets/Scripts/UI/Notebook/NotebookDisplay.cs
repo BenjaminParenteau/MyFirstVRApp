@@ -108,7 +108,7 @@ namespace HighStakes.UI
                 else if (pickups.TakeOut(key))
                 {
                     Soundscape.Play("ui.notebook.item");
-                    book.SetOpen(false);
+                    book.SetOpen(false, withSound: false);   // the take-out sound covers it; two cues at once just blur
                 }
                 Refresh();
             }

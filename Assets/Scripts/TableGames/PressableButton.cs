@@ -9,7 +9,8 @@ namespace HighStakes.TableGames
 {
     /// <summary>
     /// A thing the player can press. Wraps the XR toolkit so table code never references it directly. Fires on
-    /// select (ray or direct interactor), dips and clicks (Pak's <c>ui.press</c> cue unless a prefab sets another).
+    /// select (ray or direct interactor), dips and clicks: Pak's <c>ui.press</c> cue (or a prefab's own), but only when
+    /// nothing listening to the press played a sound of its own, so a confirm, a refusal or a chip is never doubled.
     /// Haptics come from the rig's controllers, which buzz on any select.
     /// A value button (a target step, a chip size) can repeat while held, faster the longer it is held.
     /// </summary>
@@ -19,7 +20,7 @@ namespace HighStakes.TableGames
     {
         [SerializeField] float pressDip = 0.006f;
         [SerializeField] float pressSeconds = 0.08f;
-        [Tooltip("Sound on every press. Set a different cue per prefab rather than editing this file; empty = silent.")]
+        [Tooltip("Sound on a press whose listeners make no sound of their own. Set a different cue per prefab rather than editing this file; empty = silent.")]
         [SerializeField] string cueId = "ui.press";
 
         [Header("Hold to repeat")]
@@ -59,8 +60,9 @@ namespace HighStakes.TableGames
 
         void Fire()
         {
+            int before = Soundscape.PlayCount;
             Pressed.Invoke();
-            if (!string.IsNullOrEmpty(cueId)) Soundscape.Play(cueId);
+            if (Soundscape.PlayCount == before && !string.IsNullOrEmpty(cueId)) Soundscape.Play(cueId);
             if (dip == null && isActiveAndEnabled) dip = StartCoroutine(Dip());
         }
 

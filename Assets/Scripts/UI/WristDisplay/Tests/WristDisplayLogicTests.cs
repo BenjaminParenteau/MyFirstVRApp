@@ -89,6 +89,14 @@ namespace HighStakes.UI.Tests
         }
 
         [Test]
+        public void ShouldShowFace_JustPastMaxDistance_KeepsCurrentState()
+        {
+            // 0.65 m is past 0.6 but inside the 15% hold: a face that is up stays up, one that is down stays down
+            Assert.IsFalse(WristDisplayLogic.ShouldShowFace(false, 1f, 0.65f, Show, Hide, MaxDistance));
+            Assert.IsTrue(WristDisplayLogic.ShouldShowFace(true, 1f, 0.65f, Show, Hide, MaxDistance));
+        }
+
+        [Test]
         public void ShouldShowFace_BetweenThresholds_KeepsCurrentState()
         {
             // 0.7 is between hide (0.6) and show (0.8): no flicker either way

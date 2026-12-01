@@ -14,6 +14,9 @@ namespace HighStakes.Dialogue
     /// </summary>
     public class GuideVoice : MonoBehaviour, IGuideVoice
     {
+        /// <summary>Silence before each line, long enough for the watch's 0.4 s alert chime to land first.</summary>
+        public const float LeadInSeconds = 0.45f;
+
         [SerializeField] private GuideLine[] lines = Array.Empty<GuideLine>();
         [Tooltip("Non-spatial (2D) source the lines play through.")]
         [SerializeField] private AudioSource earpiece;
@@ -51,6 +54,9 @@ namespace HighStakes.Dialogue
         private void Update()
         {
             float now = Time.unscaledTime;
+            // He keeps his own source, so follow the VOICE bus by hand; per frame, so moving it mid-line is heard.
+            if (CurrentLine != null && earpiece != null)
+                earpiece.volume = Soundscape.GetBusVolume(SoundBus.Voice);
             if (CurrentLine != null && now >= lineEndsAt)
             {
                 CurrentLine = null;
@@ -76,8 +82,9 @@ namespace HighStakes.Dialogue
                 earpiece.clip = line.clip;
                 // He keeps his own source (subtitle timing reads it), so match the VOICE bus by hand.
                 earpiece.volume = Soundscape.GetBusVolume(SoundBus.Voice);
-                earpiece.Play();
-                clipSeconds = line.clip.length;
+                // The watch chimes when a line starts (GuideCommLink); let it finish before his first syllable.
+                earpiece.PlayDelayed(LeadInSeconds);
+                clipSeconds = line.clip.length + LeadInSeconds;
             }
             lineEndsAt = now + GuideLogic.LineSeconds(line.subtitle, clipSeconds);
             Buzz();

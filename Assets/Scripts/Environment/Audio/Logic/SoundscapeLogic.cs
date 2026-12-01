@@ -44,6 +44,19 @@ namespace HighStakes.Environment.Audio
             }
         }
 
+        /// <summary>True if <paramref name="cueId"/> is one of the beds <see cref="BedsFor"/> plays for some area.</summary>
+        public static bool IsAreaBed(string cueId)
+        {
+            if (string.IsNullOrEmpty(cueId)) return false;
+            foreach (var area in new[] { "MVP_Casino", "MVP_VIP", "MVP_SecurityHall", "MVP_SecurityOffice",
+                                         "MVP_CameraRoom", "MVP_Vault", "MVP_Main" })
+            {
+                var beds = BedsFor(area);
+                if (beds.Music == cueId || beds.Ambience == cueId) return true;
+            }
+            return false;
+        }
+
         /// <summary>True if this scene name has beds written for it (the validator reports the ones that don't).</summary>
         public static bool IsKnownArea(string sceneName)
         {

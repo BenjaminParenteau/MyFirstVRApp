@@ -306,6 +306,7 @@ public static class WorldBuilder
         StartScreenBuilder.AddTo(scene, CasinoStart);
         LocomotionBuilder.ReserveTeleportLayer();
         LocomotionBuilder.AddTo(scene);
+        AudioBuilder.AddTo(scene);   // the Soundscape and the blackout mode; after SceneFlow, whose fade quad it shares
         EditorSceneManager.SaveScene(scene, MainPath);
     }
 

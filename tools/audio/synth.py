@@ -347,9 +347,12 @@ def save_wav(path: str | Path, sig: np.ndarray, stereo: bool = False, width: flo
     p.parent.mkdir(parents=True, exist_ok=True)
 
     if stereo:
+        # Rotate rather than zero-pad: beds are loops, and zeros at the head of one channel click once per cycle.
+        # The tilt filter runs over two periods and keeps the second, so its state at the head matches the tail.
         d = seconds(width * 0.02)
-        right = np.concatenate([np.zeros(d), out[:-d]]) if d and d < len(out) else out
-        frames = np.stack([out, lowpass(right, 9000.0)], axis=1)
+        right = np.roll(out, d) if d and d < len(out) else out
+        right = lowpass(np.concatenate([right, right]), 9000.0)[len(right):]
+        frames = np.stack([out, right], axis=1)
         frames = normalize(frames) if norm else frames
         channels = 2
     else:

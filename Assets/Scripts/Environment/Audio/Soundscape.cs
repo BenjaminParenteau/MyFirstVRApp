@@ -71,6 +71,13 @@ namespace HighStakes.Environment.Audio
         /// <summary>True while the blackout mix is applied.</summary>
         public static bool IsBlackout => Instance != null && Instance.blackout;
 
+        /// <summary>
+        /// How many one-shots have started since the game began. Lets a caller ask "did anything I just ran make a
+        /// sound?" without knowing what: PressableButton only adds its generic click when the press's own listeners
+        /// stayed silent, so a button with a meaningful cue (deny, confirm, a chip) never plays two at once.
+        /// </summary>
+        public static int PlayCount { get; private set; }
+
         // ---------------------------------------------------------------- lifecycle
 
         void Awake()
@@ -192,6 +199,8 @@ namespace HighStakes.Environment.Audio
         {
             var flow = SceneFlow.Instance;
             string area = flow != null ? flow.CurrentScene : null;
+            // Before START NIGHT no area is loaded yet; the start screen in MVP_Main has its own tune (mus.lobby).
+            if (area == null && flow != null && flow.WaitingForStart) area = "MVP_Main";
             if (area == currentArea) return;
 
             currentArea = area;
@@ -224,9 +233,13 @@ namespace HighStakes.Environment.Audio
         public static void Play(string cueId, float volumeScale = 1f)
             => PlayInternal(cueId, null, null, volumeScale);
 
-        /// <summary>Play a 3D one-shot at a world position. The normal way to sound an interaction.</summary>
-        public static void PlayAt(string cueId, Vector3 position, float volumeScale = 1f)
-            => PlayInternal(cueId, position, null, volumeScale);
+        /// <summary>
+        /// Play a 3D one-shot at a world position. The normal way to sound an interaction. <paramref name="pitchScale"/>
+        /// multiplies the cue's own (jittered) pitch, for a sound whose pitch carries information (a sonar return
+        /// reads higher the closer it is).
+        /// </summary>
+        public static void PlayAt(string cueId, Vector3 position, float volumeScale = 1f, float pitchScale = 1f)
+            => PlayInternal(cueId, position, null, volumeScale, pitchScale);
 
         /// <summary>
         /// Play a 3D one-shot that follows a moving transform for its duration (a ball, a card, a cart).
@@ -235,7 +248,8 @@ namespace HighStakes.Environment.Audio
         public static void PlayOn(string cueId, Transform follow, float volumeScale = 1f)
             => PlayInternal(cueId, follow != null ? follow.position : (Vector3?)null, follow, volumeScale);
 
-        static void PlayInternal(string cueId, Vector3? position, Transform follow, float volumeScale)
+        static void PlayInternal(string cueId, Vector3? position, Transform follow, float volumeScale,
+                                 float pitchScale = 1f)
         {
             var s = Instance;
             if (s == null) return;                       // no soundscape loaded: silently do nothing, by design
@@ -261,13 +275,14 @@ namespace HighStakes.Environment.Audio
 
             AudioSpatial.Apply(src, cue);
             src.clip = cue.ClipAt(pick);
-            src.pitch = SoundscapeLogic.PitchFor(cue.pitchJitter, Random.value);
+            src.pitch = SoundscapeLogic.PitchFor(cue.pitchJitter, Random.value) * (pitchScale > 0f ? pitchScale : 1f);
             src.volume = BusLogic.Gain(s.BusFor(cue.bus), cue.volume * (volumeScale < 0f ? 0f : volumeScale),
                                        s.Duck(cue.bus));
             src.transform.position = position ?? Vector3.zero;
             s.poolFollow[voice] = follow;
             s.poolStarted[voice] = Time.unscaledTime;
             src.Play();
+            PlayCount++;
         }
 
         int TakeVoice()

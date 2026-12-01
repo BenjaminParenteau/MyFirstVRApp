@@ -18,6 +18,7 @@ public static class UiAudioBuilder
     [MenuItem("High Stakes/Audio/Build UI Audio")]
     public static void Build()
     {
+        AssetDatabase.Refresh();   // pick up wavs the generator just wrote, before Unity has noticed them
         var cues = new List<SoundCue>
         {
             Cue("ui.press", 0.55f, 0.3f),

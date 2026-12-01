@@ -26,8 +26,9 @@ namespace HighStakes.Environment.Blackout
         [Tooltip("How far the ping reaches (m). Beyond this a surface returns nothing, which is itself information.")]
         [SerializeField, Min(1f)] private float range = 18f;
 
-        [Tooltip("Layers the ping bounces off. Leave as everything except the aim-only teleport layer (31).")]
-        [SerializeField] private LayerMask hits = ~(1 << 31);
+        [Tooltip("Layers the ping bounces off: everything except teleport aim (31), UI (5) and the rig's own " +
+                 "CharacterController (2, Ignore Raycast).")]
+        [SerializeField] private LayerMask hits = ~((1 << 31) | (1 << 2) | (1 << 5));
 
         /// <summary>
         /// Set true by Pak's SOUND CUES accessibility option to allow pinging with the lights on. Off by default:
@@ -62,8 +63,8 @@ namespace HighStakes.Environment.Blackout
         {
             // Inline bindings, same approach as the notebook and the watch (no shared input asset to conflict over).
             pingAction = new InputAction("Sonar Ping", InputActionType.Button);
+            // Right A only: left X is the notebook's next-item button (NotebookDisplay).
             pingAction.AddBinding("<XRController>{RightHand}/primaryButton");
-            pingAction.AddBinding("<XRController>{LeftHand}/primaryButton");
             pingAction.AddBinding("<Keyboard>/space");
         }
 
@@ -93,7 +94,7 @@ namespace HighStakes.Environment.Blackout
                 if (now < pending[i].DueAt) continue;
                 var p = pending[i];
                 pending.RemoveAt(i);
-                Soundscape.PlayAt(p.Cue, p.Position);
+                Soundscape.PlayAt(p.Cue, p.Position, p.Volume, p.Pitch);
             }
         }
 
@@ -123,6 +124,8 @@ namespace HighStakes.Environment.Blackout
                     DueAt = now + BlackoutLogic.ReturnDelay(hit.distance),
                     Position = hit.point,
                     Cue = SurfaceLogic.SonarReturnCue(hardness),
+                    Volume = volume,
+                    Pitch = BlackoutLogic.ReturnPitch(hit.distance, range),
                 });
             }
         }
@@ -144,6 +147,8 @@ namespace HighStakes.Environment.Blackout
             public float DueAt;
             public Vector3 Position;
             public string Cue;
+            public float Volume;
+            public float Pitch;
         }
     }
 }
