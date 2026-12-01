@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.XR;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Inputs.Simulation;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
@@ -10,27 +9,31 @@ namespace HighStakes.Environment
     [DefaultExecutionOrder(-9000)]
     public class CasinoVRInteractionSetup : MonoBehaviour
     {
-        [SerializeField] GameObject floor;
         [SerializeField] GameObject[] pickupProps;
         [SerializeField] GameObject simulator;
 
         void Awake()
         {
+            if (HighStakes.Security.SecurityMonitorWall.LoadingRemote) return;
             if (simulator != null)
-                simulator.SetActive(Application.isEditor && !XRSettings.isDeviceActive &&
+                simulator.SetActive(SoloTestRoot.SimulatorAllowed() &&
                     FindFirstObjectByType<XRInteractionSimulator>() == null);
+
+            // Editor walking stays on the ground instead of flying the simulated headset.
+            var activeSimulator = FindFirstObjectByType<XRInteractionSimulator>();
+            if (activeSimulator != null)
+                activeSimulator.translateYSpeed = 0f;
 
             var manager = FindFirstObjectByType<XRInteractionManager>();
             if (manager == null)
                 manager = new GameObject("Casino_XRInteractionManager").AddComponent<XRInteractionManager>();
 
-            var area = floor.AddComponent<CasinoTeleportationArea>();
-            area.interactionManager = manager;
-            // Matches the teleport-only layer used by the shared rig's teleport ray.
-            area.interactionLayers = 1 << 31;
+            // The casino floor used to carry the game's only teleport area. TeleportSurfaces now maps the walkable
+            // floor of whichever area is loaded, so the casino is no longer a special case.
 
             foreach (var prop in pickupProps)
             {
+                if (prop == null) continue; // a prop removed from the scene (e.g. under a table that was replaced)
                 prop.layer = LayerMask.NameToLayer("Interactable");
                 var body = prop.AddComponent<Rigidbody>();
                 body.mass = 0.02f;

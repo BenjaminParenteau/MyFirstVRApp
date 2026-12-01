@@ -1,0 +1,335 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6ed8fe313588e3c4980c4f4cf5a167bf, type: 3}
+  m_Name: CueSet_Environment
+  m_EditorClassIdentifier: Assembly-CSharp::HighStakes.Environment.Audio.SoundCueSet
+  slot: D
+  cues:
+  - id: mus.floor
+    clips:
+    - {fileID: 8300000, guid: a6eabd7d64c2f0247804bd93e8d7bd6e, type: 3}
+    bus: 0
+    volume: 1
+    pitchJitter: 0
+    spatial: 0
+    minDistance: 1
+    maxDistance: 500
+    loop: 1
+  - id: mus.tense
+    clips:
+    - {fileID: 8300000, guid: cf0ea931c9584fb4db34e7879640f899, type: 3}
+    bus: 0
+    volume: 1
+    pitchJitter: 0
+    spatial: 0
+    minDistance: 1
+    maxDistance: 500
+    loop: 1
+  - id: mus.vault
+    clips:
+    - {fileID: 8300000, guid: 8c0cec6aae2e697428056af384ccfb94, type: 3}
+    bus: 0
+    volume: 1
+    pitchJitter: 0
+    spatial: 0
+    minDistance: 1
+    maxDistance: 500
+    loop: 1
+  - id: mus.lobby
+    clips:
+    - {fileID: 8300000, guid: e155aff095d95e14aac80d053a39afe5, type: 3}
+    bus: 0
+    volume: 1
+    pitchJitter: 0
+    spatial: 0
+    minDistance: 1
+    maxDistance: 500
+    loop: 1
+  - id: mus.blackout
+    clips:
+    - {fileID: 8300000, guid: ede3979fc8b3cc449bd44030890eaf3d, type: 3}
+    bus: 0
+    volume: 1
+    pitchJitter: 0
+    spatial: 0
+    minDistance: 1
+    maxDistance: 500
+    loop: 1
+  - id: amb.casino_floor
+    clips:
+    - {fileID: 8300000, guid: 4da6b07d4eac7f14fb2f718a111e9279, type: 3}
+    bus: 1
+    volume: 1
+    pitchJitter: 0
+    spatial: 0
+    minDistance: 1
+    maxDistance: 500
+    loop: 1
+  - id: amb.vip
+    clips:
+    - {fileID: 8300000, guid: 05130993527bcb3409c07ccb98257662, type: 3}
+    bus: 1
+    volume: 1
+    pitchJitter: 0
+    spatial: 0
+    minDistance: 1
+    maxDistance: 500
+    loop: 1
+  - id: amb.hallway
+    clips:
+    - {fileID: 8300000, guid: 3e44a868104c01b47a2115cac288d30e, type: 3}
+    bus: 1
+    volume: 1
+    pitchJitter: 0
+    spatial: 0
+    minDistance: 1
+    maxDistance: 500
+    loop: 1
+  - id: amb.back_of_house
+    clips:
+    - {fileID: 8300000, guid: 727118c114412c642bf934c70f10b8e4, type: 3}
+    bus: 1
+    volume: 1
+    pitchJitter: 0
+    spatial: 0
+    minDistance: 1
+    maxDistance: 500
+    loop: 1
+  - id: amb.vault
+    clips:
+    - {fileID: 8300000, guid: 2efac2f6881d80d44aecc439af217ed9, type: 3}
+    bus: 1
+    volume: 1
+    pitchJitter: 0
+    spatial: 0
+    minDistance: 1
+    maxDistance: 500
+    loop: 1
+  - id: amb.street
+    clips:
+    - {fileID: 8300000, guid: 0063f1dd804094c47b8e4279ff589fe4, type: 3}
+    bus: 1
+    volume: 1
+    pitchJitter: 0
+    spatial: 0
+    minDistance: 1
+    maxDistance: 500
+    loop: 1
+  - id: env.step.carpet
+    clips:
+    - {fileID: 8300000, guid: 0b62a8e9524a9aa4c90a663b78aceef8, type: 3}
+    - {fileID: 8300000, guid: 260b30b78077af648862f58bc0608640, type: 3}
+    - {fileID: 8300000, guid: 51708f05e6c32a945acce91f17b69f61, type: 3}
+    - {fileID: 8300000, guid: 72809a31960811b408be7e1a2eee287b, type: 3}
+    bus: 2
+    volume: 0.5
+    pitchJitter: 1.2
+    spatial: 1
+    minDistance: 0.4
+    maxDistance: 8
+    loop: 0
+  - id: env.step.wood
+    clips:
+    - {fileID: 8300000, guid: 26d15e1a4ca4e9d4ba71040738feacbd, type: 3}
+    - {fileID: 8300000, guid: a019f2139fe99d74dba13b287d90bbea, type: 3}
+    - {fileID: 8300000, guid: 86ad109a4b88d554ead941277bfde7f3, type: 3}
+    - {fileID: 8300000, guid: 3415d7285e6488340a6d1066a2161fa5, type: 3}
+    bus: 2
+    volume: 0.55
+    pitchJitter: 1.2
+    spatial: 1
+    minDistance: 0.4
+    maxDistance: 10
+    loop: 0
+  - id: env.step.concrete
+    clips:
+    - {fileID: 8300000, guid: 8b9c3d3cf5dc99c45b8220be1a9bfb5e, type: 3}
+    - {fileID: 8300000, guid: 2e09efd439c37f9408bb7fd76619e6b3, type: 3}
+    - {fileID: 8300000, guid: e6679527848813f4180662d7c161185a, type: 3}
+    - {fileID: 8300000, guid: b1d1d850dc4746d4cba0c947eeecddb9, type: 3}
+    bus: 2
+    volume: 0.6
+    pitchJitter: 1.2
+    spatial: 1
+    minDistance: 0.4
+    maxDistance: 12
+    loop: 0
+  - id: env.step.tile
+    clips:
+    - {fileID: 8300000, guid: 1c6397a2cbe5c8e48889cd28ee5fa291, type: 3}
+    - {fileID: 8300000, guid: 5ccb4fac8746ecc49909fd2c40cd88b5, type: 3}
+    - {fileID: 8300000, guid: 82e594f8b5db0ef429f1fedc5b246ceb, type: 3}
+    - {fileID: 8300000, guid: 34325280bbe496a4b9bb8947a6a95dc3, type: 3}
+    bus: 2
+    volume: 0.6
+    pitchJitter: 1.2
+    spatial: 1
+    minDistance: 0.4
+    maxDistance: 12
+    loop: 0
+  - id: env.step.metal
+    clips:
+    - {fileID: 8300000, guid: fabe68b220b396f468ea4c466c76e0ee, type: 3}
+    - {fileID: 8300000, guid: 8a2ed6ebb90f11249b7593e12610bc3a, type: 3}
+    - {fileID: 8300000, guid: e50cef61361d1d9419868323899b4ef3, type: 3}
+    - {fileID: 8300000, guid: 8bc1300397fad4f489a5cc16c53236a7, type: 3}
+    bus: 2
+    volume: 0.6
+    pitchJitter: 1.2
+    spatial: 1
+    minDistance: 0.4
+    maxDistance: 12
+    loop: 0
+  - id: env.door.open
+    clips:
+    - {fileID: 8300000, guid: fe90b670e8ddb7b4288405361766753b, type: 3}
+    bus: 2
+    volume: 0.8
+    pitchJitter: 0.3
+    spatial: 1
+    minDistance: 0.8
+    maxDistance: 14
+    loop: 0
+  - id: env.door.close
+    clips:
+    - {fileID: 8300000, guid: 8436901146e0aa44f935c7e35af224c6, type: 3}
+    bus: 2
+    volume: 0.8
+    pitchJitter: 0.3
+    spatial: 1
+    minDistance: 0.8
+    maxDistance: 14
+    loop: 0
+  - id: env.teleport.arrive
+    clips:
+    - {fileID: 8300000, guid: d2e263fd46941db4fbad085a399ed61a, type: 3}
+    bus: 2
+    volume: 0.5
+    pitchJitter: 0.2
+    spatial: 1
+    minDistance: 0.6
+    maxDistance: 18
+    loop: 0
+  - id: env.travel.depart
+    clips:
+    - {fileID: 8300000, guid: 87d0217ff7228d04b862d6e64ac28636, type: 3}
+    bus: 2
+    volume: 0.6
+    pitchJitter: 0
+    spatial: 1
+    minDistance: 0.6
+    maxDistance: 18
+    loop: 0
+  - id: env.travel.arrive
+    clips:
+    - {fileID: 8300000, guid: 4edc79a37247dee42ba42c4b9059d129, type: 3}
+    bus: 2
+    volume: 0.6
+    pitchJitter: 0
+    spatial: 1
+    minDistance: 0.6
+    maxDistance: 18
+    loop: 0
+  - id: dark.power.down
+    clips:
+    - {fileID: 8300000, guid: f8f71ec839e35e54eb35ad181206d731, type: 3}
+    bus: 2
+    volume: 1
+    pitchJitter: 0
+    spatial: 1
+    minDistance: 1
+    maxDistance: 40
+    loop: 0
+  - id: dark.power.up
+    clips:
+    - {fileID: 8300000, guid: 55e1deba775ee7945b5e301f9e3480de, type: 3}
+    bus: 2
+    volume: 1
+    pitchJitter: 0
+    spatial: 1
+    minDistance: 1
+    maxDistance: 40
+    loop: 0
+  - id: dark.sonar.ping
+    clips:
+    - {fileID: 8300000, guid: 0fb23ff96a4c9c04087539cd857bf3e0, type: 3}
+    bus: 2
+    volume: 0.7
+    pitchJitter: 0
+    spatial: 0
+    minDistance: 1
+    maxDistance: 500
+    loop: 0
+  - id: dark.breath.in
+    clips:
+    - {fileID: 8300000, guid: e4de4d1ef5017934ea1dd42bc7f1f5e3, type: 3}
+    - {fileID: 8300000, guid: 83bfdf8dab7390e46ac384b74eeb7c71, type: 3}
+    - {fileID: 8300000, guid: 2c4cf451876c43846917ea113e862eef, type: 3}
+    bus: 2
+    volume: 0.5
+    pitchJitter: 0.35
+    spatial: 0
+    minDistance: 1
+    maxDistance: 500
+    loop: 0
+  - id: dark.breath.out
+    clips:
+    - {fileID: 8300000, guid: 0b4586ba2b15aca4d8499f24242dddb9, type: 3}
+    - {fileID: 8300000, guid: 22eaf3f8a81bd0445b4f93a47af14daa, type: 3}
+    - {fileID: 8300000, guid: 666209970766da44fbacd1a70131663d, type: 3}
+    bus: 2
+    volume: 0.45
+    pitchJitter: 0.35
+    spatial: 0
+    minDistance: 1
+    maxDistance: 500
+    loop: 0
+  - id: dark.sonar.return.soft
+    clips:
+    - {fileID: 8300000, guid: 3f8ed054496fddf4cbb7ccc61f90e002, type: 3}
+    bus: 2
+    volume: 0.6
+    pitchJitter: 0.8
+    spatial: 1
+    minDistance: 0.5
+    maxDistance: 20
+    loop: 0
+  - id: dark.sonar.return.hard
+    clips:
+    - {fileID: 8300000, guid: 6a27bf7dca4c0ce449bb96bdc92ed726, type: 3}
+    bus: 2
+    volume: 0.6
+    pitchJitter: 0.8
+    spatial: 1
+    minDistance: 0.5
+    maxDistance: 20
+    loop: 0
+  - id: dark.proximity
+    clips:
+    - {fileID: 8300000, guid: 98cd722f2f2472648b5d7e75c7712f17, type: 3}
+    bus: 2
+    volume: 0.35
+    pitchJitter: 0
+    spatial: 1
+    minDistance: 2
+    maxDistance: 12
+    loop: 1
+  - id: dark.beacon
+    clips:
+    - {fileID: 8300000, guid: 86569327f4852e240ac96d2346b83916, type: 3}
+    bus: 1
+    volume: 0.7
+    pitchJitter: 0
+    spatial: 1
+    minDistance: 1.5
+    maxDistance: 25
+    loop: 1
