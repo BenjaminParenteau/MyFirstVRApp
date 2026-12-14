@@ -61,13 +61,10 @@ namespace HighStakes.Environment.Audio
         /// </summary>
         static readonly Dictionary<string, Emitter[]> ByArea = new Dictionary<string, Emitter[]>
         {
-            ["MVP_Casino"] = new[]
-            {
-                Emitter.On("env.chandelier", "Chandelier", 4),
-                // The street is not an area bed — it is the city heard through the entrance glass, so it has to
-                // fall away as the player walks in. See AudioBuilder's note on amb.street.
-                Emitter.On("amb.street", "EntranceGlassPanel", 2),
-            },
+            // 2026-12-14: stripped to nothing while ruling out the casino hiss. Was 4 chandeliers plus the city
+            // heard through the entrance glass (Emitter.On("env.chandelier", "Chandelier", 4) and
+            // Emitter.On("amb.street", "EntranceGlassPanel", 2)) — restore those two lines to put it back.
+            ["MVP_Casino"] = System.Array.Empty<Emitter>(),
             ["MVP_VIP"] = new[]
             {
                 Emitter.On("env.chandelier", "Chandelier", 2),

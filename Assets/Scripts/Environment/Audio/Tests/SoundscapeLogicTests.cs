@@ -10,18 +10,21 @@ namespace HighStakes.Environment.Audio.Tests
         };
 
         [Test]
-        public void EveryAreaHasAMusicBedAndARoomTone()
+        public void EveryAreaHasAMusicBed()
         {
+            // A room tone used to be required too, because §11's "identifiable in two seconds with your eyes shut"
+            // is what the blackout navigated by. The blackout is being dropped and MVP_Casino is deliberately
+            // music-only (2026-12-14), so the room tone is now optional and only the music bed is guaranteed.
             foreach (var area in Areas)
             {
                 var beds = SoundscapeLogic.BedsFor(area);
                 Assert.IsNotEmpty(beds.Music ?? "", $"{area} has no music bed");
-                Assert.IsNotEmpty(beds.Ambience ?? "", $"{area} has no room tone");
                 Assert.IsTrue(SoundscapeLogic.IsKnownArea(area), $"{area} is not listed as known");
             }
         }
 
-        [TestCase("amb.casino_floor", true)]
+        [TestCase("amb.casino_floor", false)]   // no longer played by any area: the casino is music-only
+        [TestCase("amb.vip", true)]
         [TestCase("mus.lobby", true)]
         [TestCase("amb.vault", true)]
         [TestCase("dark.beacon", false)]
@@ -40,7 +43,8 @@ namespace HighStakes.Environment.Audio.Tests
             {
                 var beds = SoundscapeLogic.BedsFor(area);
                 Assert.AreEqual("D", SoundscapeLogic.OwnerOf(beds.Music), $"{area} music bed is not Slot D's");
-                Assert.AreEqual("D", SoundscapeLogic.OwnerOf(beds.Ambience), $"{area} room tone is not Slot D's");
+                if (!string.IsNullOrEmpty(beds.Ambience))   // optional since the casino went music-only
+                    Assert.AreEqual("D", SoundscapeLogic.OwnerOf(beds.Ambience), $"{area} room tone is not Slot D's");
             }
         }
 

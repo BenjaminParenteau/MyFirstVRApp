@@ -31,7 +31,11 @@ namespace HighStakes.Environment.Audio
         {
             switch (sceneName)
             {
-                case "MVP_Casino": return new AreaBeds("mus.floor", "amb.casino_floor");
+                // 2026-12-14: music only, no room tone. Stripped deliberately while chasing a hiss on the casino
+                // floor that survived re-rendering the bed clean (>2 kHz went 13.1% -> 0.2% and it was still
+                // reported as blaring), so the bed is being ruled out as a source rather than tuned again.
+                // To restore: put "amb.casino_floor" back as the second argument.
+                case "MVP_Casino": return new AreaBeds("mus.floor", null);
                 case "MVP_VIP": return new AreaBeds("mus.floor", "amb.vip");
                 case "MVP_SecurityHall": return new AreaBeds("mus.tense", "amb.hallway");
                 case "MVP_SecurityOffice": return new AreaBeds("mus.tense", "amb.back_of_house");
