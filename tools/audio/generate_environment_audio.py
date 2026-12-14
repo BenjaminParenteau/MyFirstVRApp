@@ -174,8 +174,16 @@ def rumble(dur: float, seed: int, cutoff: float = 200.0) -> np.ndarray:
 
 def murmur(dur: float, seed: int, low: float = 170.0, high: float = 1500.0,
            rate: float = 1.1, depth: float = 0.45) -> np.ndarray:
-    """A crowd, heard as a wash and never as voices."""
-    return bandpass(noise(dur, seed, "pink"), low, high) * wobble(dur, seed + 1, rate, depth)
+    """A crowd, heard as a wash and never as voices.
+
+    Goes through `ceiling()` rather than `bandpass`'s one-pole top, 2026-12-14. The casino floor was reported as
+    a loud hiss, and this was the source: a "170-1500 Hz" wash built on a 6 dB/octave lowpass still carried 13%
+    of the bed's energy above 2 kHz, **9% of it in the 2-4 kHz band** — the band the ear is most sensitive to and
+    fatigues in fastest. A crowd heard across a room has no content up there; that was the filter leaking, not a
+    design choice. The `highpass` keeps the low end as it was.
+    """
+    wash = ceiling(highpass(noise(dur, seed, "pink"), low), high)
+    return wash * wobble(dur, seed + 1, rate, depth)
 
 
 def sparkle(dur: float, seed: int, count: int = 9, gain: float = 0.1) -> np.ndarray:
@@ -356,14 +364,22 @@ def mus_blackout() -> np.ndarray:
 # ---------------------------------------------------------------------------
 
 def amb_casino_floor() -> np.ndarray:
-    """Busy and mid-heavy, and the only bed with anything in the top octave — that is how it is told apart.
+    """Busy and mid-heavy: a crowd wash, a little glassware, and the room's own low rumble.
 
-    Unchanged apart from `BED_TRIM`: this bed measured 10% of its energy above 2 kHz and a 3.6 kHz centroid,
-    which is a crowd, not a hiss. The one that needed fixing was the back of house — see `ceiling()`.
+    **Reported as a loud hiss and fixed properly on 2026-12-14.** Two changes, in the order they mattered:
+
+    1. `murmur` now goes through `ceiling()`. That was the actual hiss — the crowd wash was leaking to 10 kHz
+       through `bandpass`'s one-pole top, putting 9% of this bed's energy in the 2-4 kHz band.
+    2. `sparkle` (the slot blips) is down from 0.55 to 0.18. I argued hard against touching these before, and
+       the measurement behind that argument still stands — they are only 1.6x the bed's own >1 kHz median. But
+       the argument *for* keeping them was that the top octave is this room's blind-identification signature for
+       the blackout mode (§11), and **the blackout is being dropped**, so that justification is gone. With no
+       mode that needs navigating by ear, bright repeated blips in a bed the player hears for the whole session
+       are a cost with nothing on the other side of the trade.
     """
     dur = BED + BLEND
     return mix(murmur(dur, 101), sparkle(dur, 102), clatter(dur, 103),
-               rumble(dur, 104, 110.0), gains=(1.0, 0.55, 0.5, 0.7))
+               rumble(dur, 104, 110.0), gains=(1.0, 0.18, 0.5, 0.7))
 
 
 def amb_vip() -> np.ndarray:
