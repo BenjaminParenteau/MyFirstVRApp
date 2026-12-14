@@ -597,6 +597,25 @@ Things the team agreed on that aren't obvious from the code.
 
 ## Open questions / blockers
 
+- **EVERYONE — from Zach (2026-12-14): pull `main`, and read the three gotchas before you build.** The audio is working in Play mode and `dev` is merged to `main`, so both branches are good. Your working copy is almost certainly behind in a way that will look like broken audio if you don't.
+
+  ```
+  git checkout dev && git pull origin dev        # or: git pull origin main
+  ```
+
+  Then in the Editor, **once**:
+  1. **Right-click `Assets/Content/Environment/Audio` → Reimport.** Four `.wav` files were re-rendered outside Unity. If you skip this you will hear the *old* clips and think nothing was fixed — this cost us two test rounds today.
+  2. **High Stakes > Audio > Build Soundscape.** `MVP_Main`'s Soundscape needs the three components Ben's branch never had (`FootstepAudio`, `SoundEmitters`, `BlackoutRun`), and the cue set needs `env.ac` dropped.
+  3. **Do NOT run High Stakes > Build MVP World (all scenes).** It regenerates the security wings and **wipes the wire panel and the whole back-room puzzle chain**. If you do it by accident, re-run **Puzzles > Build Security Wire Panel** and **Puzzles > Build Back Room Puzzles + Vault**, then re-bake.
+
+  **What changed that you will notice:**
+  - **Solving the wire panel no longer blacks the world out.** That was my bug (`cfbf71b`), not Ashton's. It now does only what it was designed to do: vault camera offline, cabinet opens, note comes out.
+  - **The blackout mode is switched off and currently unreachable** — `cutPowerOnBreakerThrown` is `false` and nothing calls `BlackoutRun.StartRun()`. Zach's call. ⚠️ **It is still the headline Milestone 6 deliverable, so this needs a team decision, not silence.** The code is all still there; re-enabling is one checkbox.
+  - **The casino is music-only.** No room tone, no chandeliers, no street. Stripped while chasing a hiss; one-line revert, old values in comments in `SoundEmitters`/`SoundscapeLogic`.
+  - **Beds are quieter and much darker.** `murmur` now goes through `ceiling()`; the casino bed went from 13.1% of its energy above 2 kHz to 0.2%.
+
+  **Ashton — two of your looping cues now measure worse than anything of mine ever did, and one is in the wire room.** See the entry below with the numbers.
+
 - **Ashton — from Zach (2026-12-14): two of your looping cues measure worse than anything of mine ever did, and one of them is in a room we test tomorrow.** I have not touched them — they are yours — but here are the numbers so you do not have to find them. Measured over the whole clip, energy as a share of total:
   - **`sec.radio.chatter`** — **62.1% above 2 kHz, 48.9% above 6 kHz, spectral centroid 8.0 kHz**, and it is a 9.5 s *loop* attached to the "Dispatch panel" in `MVP_SecurityOffice` and `MVP_CameraRoom`. Continuous, bright, and in the room the player stands still in to solve the wire panel. Cause is the same one-pole filter as all my own hiss bugs: `bandpass(speech, 480, 2900)` plus `noise_burst(650, 3500)` leaves the top two octaves nearly unattenuated.
   - **`sec.counting`** — **85.5% above 2 kHz, 71.2% above 6 kHz, centroid 11.5 kHz**, RMS −27 dBFS, looping in the vault dressing. A centroid at 11.5 kHz is effectively white noise; this is the brightest clip in the project by a wide margin.
