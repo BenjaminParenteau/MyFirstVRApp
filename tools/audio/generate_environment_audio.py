@@ -382,18 +382,23 @@ def amb_hallway() -> np.ndarray:
 
 
 def amb_back_of_house() -> np.ndarray:
-    """No crowd at all — that absence is the cue. HVAC rumble, a fluorescent strip, and a little moving air.
+    """No crowd at all — that absence is the cue. HVAC rumble and a fluorescent strip.
 
-    The buzz has to stay *recognisable* (it is half of what identifies this room with your eyes shut) without
-    being the thing you notice. A tonal 120 Hz stack stands out clearly against broadband HVAC even when it is
-    well down in the mix, so it can afford to be quiet — see `fluorescent()` for why it was neither quiet nor
-    band-limited before. The vent hiss comes down with it: it was the other half of the brightness, and this
-    room has no crowd to mask it.
+    The buzz has to stay *recognisable* (it is what identifies this room with your eyes shut) without being the
+    thing you notice. A tonal 120 Hz stack stands out clearly against broadband HVAC even when it is well down in
+    the mix, so it can afford to be quiet — see `fluorescent()` for why it was neither quiet nor band-limited
+    before.
+
+    **The moving-air (vent) layer is deliberately gone, 2026-12-14.** It was reported as over-stimulating twice.
+    The first fix band-limited it (`ceiling()`, which took this bed from 48% of its energy above 2 kHz to 4.5%),
+    but it was still the only broadband layer in a room with no crowd to mask it, and continuous noise in that
+    band is the most fatiguing thing you can put in a sound the player hears for minutes at a time. Rumble plus
+    the fluorescent still identifies the room, and `mus.tense` plays over it in both back-of-house areas, so
+    nothing here is silent. Do not add a hiss layer back without a listening test.
     """
     dur = BED + BLEND
     hvac = rumble(dur, 131, 190.0) * wobble(dur, 132, 0.3, 0.3)
-    vent = highpass(ceiling(noise(dur, 133), 2200.0), 700.0) * wobble(dur, 134, 0.5, 0.25)
-    return mix(hvac, fluorescent(dur, 135), vent, gains=(1.0, 0.085, 0.16))
+    return mix(hvac, fluorescent(dur, 135), gains=(1.0, 0.085))
 
 
 def amb_vault() -> np.ndarray:
@@ -691,7 +696,8 @@ LOOPS = {
     "SFX_Proximity_Loop": proximity_loop,
     "SFX_Beacon_Loop": beacon_loop,
     "SFX_Chandelier_Loop": chandelier_loop,
-    "SFX_AirHandling_Loop": air_handling_loop,
+    # SFX_AirHandling_Loop (env.ac) removed 2026-12-14 — over-stimulating in play. air_handling_loop() is kept
+    # below in case a future room wants it, but nothing renders or ships it.
     "SFX_PipeDrip_Loop": pipe_drip_loop,
     "SFX_StreetGlass_Loop": street_glass_loop,
 }

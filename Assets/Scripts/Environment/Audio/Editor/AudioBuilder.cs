@@ -270,8 +270,9 @@ public static class AudioBuilder
         // The building's own looping emitters, attached at runtime by SoundEmitters — never placed in a scene.
         // Tight radii on purpose: these are landmarks you can walk towards in the dark, so they have to stop
         // being audible before you reach the next one.
+        // env.ac (the back-of-house ceiling vent) was removed 2026-12-14: reported as over-stimulating, and a
+        // continuous broadband loop is the wrong thing to hang over a room the player stands and reads notes in.
         Loop3D("env.chandelier", "SFX_Chandelier_Loop", SoundBus.Ambience, 0.3f, 1f, 7f),
-        Loop3D("env.ac",         "SFX_AirHandling_Loop", SoundBus.Ambience, 0.5f, 2f, 14f),
         Loop3D("env.pipe.drip",  "SFX_PipeDrip_Loop",   SoundBus.Ambience, 0.6f, 0.5f, 11f),
 
         // doors and travel

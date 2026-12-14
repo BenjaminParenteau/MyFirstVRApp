@@ -77,14 +77,11 @@ namespace HighStakes.Environment.Audio
                 Emitter.On("env.chandelier", "Chandelier", 3),
                 Emitter.At("env.pipe.drip", Spot.FloorCorner),
             },
-            ["MVP_SecurityOffice"] = new[]
-            {
-                Emitter.At("env.ac", Spot.CeilingCentre),
-            },
-            ["MVP_CameraRoom"] = new[]
-            {
-                Emitter.At("env.ac", Spot.CeilingCentre),
-            },
+            // The back-of-house rooms deliberately have no looping emitter: the env.ac ceiling vent was removed
+            // 2026-12-14 for being over-stimulating (see amb_back_of_house in the generator). They are not silent —
+            // mus.tense plus the HVAC rumble in amb.back_of_house still carry both rooms.
+            ["MVP_SecurityOffice"] = System.Array.Empty<Emitter>(),
+            ["MVP_CameraRoom"] = System.Array.Empty<Emitter>(),
             ["MVP_Vault"] = new[]
             {
                 Emitter.At("env.pipe.drip", Spot.FloorCorner),
