@@ -116,7 +116,7 @@ MonoBehaviour:
     loop: 1
   - id: amb.street
     clips:
-    - {fileID: 8300000, guid: 0063f1dd804094c47b8e4279ff589fe4, type: 3}
+    - {fileID: 8300000, guid: 962a9d98e399ef04caaf1e838b4b6bbc, type: 3}
     bus: 1
     volume: 1
     pitchJitter: 0
@@ -189,6 +189,36 @@ MonoBehaviour:
     minDistance: 0.4
     maxDistance: 12
     loop: 0
+  - id: env.chandelier
+    clips:
+    - {fileID: 8300000, guid: 5a3ba49cb71c4bd4591fc37d1bd78557, type: 3}
+    bus: 1
+    volume: 0.3
+    pitchJitter: 0
+    spatial: 1
+    minDistance: 1
+    maxDistance: 7
+    loop: 1
+  - id: env.ac
+    clips:
+    - {fileID: 8300000, guid: d07527188e043d24f887a98230597d3a, type: 3}
+    bus: 1
+    volume: 0.5
+    pitchJitter: 0
+    spatial: 1
+    minDistance: 2
+    maxDistance: 14
+    loop: 1
+  - id: env.pipe.drip
+    clips:
+    - {fileID: 8300000, guid: 1d0af7aa056befa4191fab6925e2c995, type: 3}
+    bus: 1
+    volume: 0.6
+    pitchJitter: 0
+    spatial: 1
+    minDistance: 0.5
+    maxDistance: 11
+    loop: 1
   - id: env.door.open
     clips:
     - {fileID: 8300000, guid: fe90b670e8ddb7b4288405361766753b, type: 3}
@@ -261,7 +291,9 @@ MonoBehaviour:
     loop: 0
   - id: dark.sonar.ping
     clips:
-    - {fileID: 8300000, guid: 0fb23ff96a4c9c04087539cd857bf3e0, type: 3}
+    - {fileID: 8300000, guid: a2072c9259815ca4cb6ac2543a09caba, type: 3}
+    - {fileID: 8300000, guid: f17f7a2504cd6cb4a8e3729f7c3bb723, type: 3}
+    - {fileID: 8300000, guid: 187c40a15cdc8c246af4eb56feaca3f0, type: 3}
     bus: 2
     volume: 0.7
     pitchJitter: 0
@@ -312,6 +344,16 @@ MonoBehaviour:
     spatial: 1
     minDistance: 0.5
     maxDistance: 20
+    loop: 0
+  - id: dark.objective
+    clips:
+    - {fileID: 8300000, guid: 6cd49ee826c5e78448f103b1b0a013bc, type: 3}
+    bus: 2
+    volume: 0.6
+    pitchJitter: 0.05
+    spatial: 0
+    minDistance: 1
+    maxDistance: 500
     loop: 0
   - id: dark.proximity
     clips:
