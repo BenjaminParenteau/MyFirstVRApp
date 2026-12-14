@@ -1,0 +1,55 @@
+using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit;
+using UnityEngine.XR.Interaction.Toolkit.Inputs.Simulation;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
+
+namespace HighStakes.Environment
+{
+    // Scene-local composition of XRI features; does not modify shared prefabs.
+    [DefaultExecutionOrder(-9000)]
+    public class CasinoVRInteractionSetup : MonoBehaviour
+    {
+        [SerializeField] GameObject[] pickupProps;
+        [SerializeField] GameObject simulator;
+
+        void Awake()
+        {
+            if (HighStakes.Security.SecurityMonitorWall.LoadingRemote) return;
+            if (simulator != null)
+                simulator.SetActive(SoloTestRoot.SimulatorAllowed() &&
+                    FindFirstObjectByType<XRInteractionSimulator>() == null);
+
+            // Editor walking stays on the ground instead of flying the simulated headset.
+            var activeSimulator = FindFirstObjectByType<XRInteractionSimulator>();
+            if (activeSimulator != null)
+                activeSimulator.translateYSpeed = 0f;
+
+            var manager = FindFirstObjectByType<XRInteractionManager>();
+            if (manager == null)
+                manager = new GameObject("Casino_XRInteractionManager").AddComponent<XRInteractionManager>();
+
+            // The casino floor used to carry the game's only teleport area. TeleportSurfaces now maps the walkable
+            // floor of whichever area is loaded, so the casino is no longer a special case.
+
+            foreach (var prop in pickupProps)
+            {
+                if (prop == null) continue; // a prop removed from the scene (e.g. under a table that was replaced)
+                prop.layer = LayerMask.NameToLayer("Interactable");
+                var body = prop.AddComponent<Rigidbody>();
+                body.mass = 0.02f;
+                body.interpolation = RigidbodyInterpolation.Interpolate;
+                body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+                var grab = prop.AddComponent<XRGrabInteractable>();
+                grab.interactionManager = manager;
+                grab.movementType = XRBaseInteractable.MovementType.VelocityTracking;
+                grab.useDynamicAttach = true;
+            }
+
+            // The visual concept has an open entrance. Prevent walking off its floor.
+            var boundary = new GameObject("Casino_EntranceCollisionBoundary");
+            boundary.transform.SetParent(transform, false);
+            boundary.transform.localPosition = new Vector3(0, 2, -9);
+            boundary.AddComponent<BoxCollider>().size = new Vector3(18, 4, 0.15f);
+        }
+    }
+}

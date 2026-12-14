@@ -6,6 +6,8 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
+using UnityEngine.XR.Interaction.Toolkit.Interactors.Casters;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement;
 
 /// <summary>
 /// Generates the shared style kit (materials, lighting, greybox prefabs, template scene) from the
@@ -16,7 +18,9 @@ public static class StyleKitBuilder
 {
     const string Root = "Assets/Content/StyleKit";
     const string TemplateScenePath = "Assets/Scenes/MVP/MVP_Template.unity";
-    const string RigPrefabPath = "Assets/VRTemplateAssets/Prefabs/Setup/Complete XR Origin Set Up Variant.prefab";
+    // The plain XRI starter rig (as in vrstake): the VR Template variant adds a tunneling vignette on every move and turn
+    // and floating controller callouts.
+    const string RigPrefabPath = "Assets/Samples/XR Interaction Toolkit/3.5.1/Starter Assets/Prefabs/XR Origin (XR Rig).prefab";
 
     [MenuItem("High Stakes/Build Style Kit")]
     public static void Build()
@@ -173,13 +177,36 @@ public static class StyleKitBuilder
         kit.playerRig = PlayerRig("Kit_PlayerRig");
     }
 
-    // The one player rig for the whole game: a Prefab Variant of the VR Template rig carrying our settings, so the
+    /// <summary>
+    /// Rebuilds only Kit_PlayerRig from the starter rig, keeping its GUID so every scene keeps its reference. Instance
+    /// overrides made against the old base (e.g. a scene rig's position) are dropped; re-place those rigs.
+    /// </summary>
+    [MenuItem("High Stakes/Rebuild Player Rig (XRI starter rig)")]
+    public static void RebuildPlayerRig()
+    {
+        var kit = AssetDatabase.LoadAssetAtPath<SharedStyleKit>($"{Root}/SharedStyleKit.asset");
+        // Fresh only when the existing rig still sits on another base: a fresh variant gets new internal ids, which
+        // drops every scene's overrides on its rig instance.
+        var existing = AssetDatabase.LoadAssetAtPath<GameObject>($"{Root}/Prefabs/Kit_PlayerRig.prefab");
+        var basePrefab = existing != null ? PrefabUtility.GetCorrespondingObjectFromSource(existing) : null;
+        bool fresh = basePrefab == null || AssetDatabase.GetAssetPath(basePrefab) != RigPrefabPath;
+        var rig = PlayerRig("Kit_PlayerRig", fresh);
+        if (kit != null && rig != null)
+        {
+            kit.playerRig = rig;
+            EditorUtility.SetDirty(kit);
+            AssetDatabase.SaveAssets();
+        }
+        Debug.Log("[StyleKit] Rebuilt Kit_PlayerRig on the XRI starter rig.");
+    }
+
+    // The one player rig for the whole game: a Prefab Variant of the XRI starter rig carrying our settings, so the
     // vendored prefab stays untouched and a change here reaches every scene at once.
-    static GameObject PlayerRig(string name)
+    static GameObject PlayerRig(string name, bool fresh = false)
     {
         string path = $"{Root}/Prefabs/{name}.prefab";
         GameObject contents;
-        bool exists = AssetDatabase.LoadAssetAtPath<GameObject>(path) != null;
+        bool exists = !fresh && AssetDatabase.LoadAssetAtPath<GameObject>(path) != null;
         if (exists)
         {
             contents = PrefabUtility.LoadPrefabContents(path);
@@ -199,6 +226,19 @@ public static class StyleKitBuilder
         // The template rig steps up 0.5 m, enough to walk onto a 0.45 m chair seat. 0.3 m still allows real steps.
         var body = contents.GetComponentInChildren<CharacterController>(true);
         if (body != null) body.stepOffset = StyleScale.MaxStepHeight;
+
+        // Move speed stays at the starter rig's default, which is what vrstake plays with.
+
+        // The starter rig's near grab only hits Default and its far ray Default/UI/Teleport. Add the reserved
+        // Interactable layer, or nothing on it (table buttons, grabbable props) can be pointed at or grabbed.
+        int interactable = LayerMask.NameToLayer("Interactable");
+        if (interactable >= 0)
+        {
+            foreach (var near in contents.GetComponentsInChildren<SphereInteractionCaster>(true))
+                near.physicsLayerMask |= 1 << interactable;
+            foreach (var far in contents.GetComponentsInChildren<CurveInteractionCaster>(true))
+                far.raycastMask |= 1 << interactable;
+        }
 
         // No skybox (StyleGuide §5): clear to black instead of Unity's default blue, so gaps in a room read as darkness.
         var cam = contents.GetComponentInChildren<Camera>(true);
@@ -426,7 +466,7 @@ public static class StyleKitBuilder
 
     // Two of four team laptops have no GPU (no Quest Link), so every scene must be testable in Play mode
     // with the XR Interaction Simulator. The prefab lives in the XRI sample, which must be imported first.
-    static void AddSimulator(Transform parent)
+    internal static void AddSimulator(Transform parent)
     {
         string guid = null;
         foreach (var g in AssetDatabase.FindAssets("\"XR Interaction Simulator\" t:Prefab"))

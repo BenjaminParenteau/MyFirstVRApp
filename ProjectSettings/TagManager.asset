@@ -8,6 +8,8 @@ TagManager:
   - Chip
   - Keycard
   - Restricted
+  - CashBundle
+  - BlackLedger
   layers:
   - Default
   - TransparentFX
@@ -40,7 +42,7 @@ TagManager:
   - 
   - 
   - 
-  - 
+  - Teleport
   m_SortingLayers:
   - name: Default
     uniqueID: 0
