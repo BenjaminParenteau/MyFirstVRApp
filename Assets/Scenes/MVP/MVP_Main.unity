@@ -5404,7 +5404,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 784cb7fd1de113146aefdc01d41b57f4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HighStakes.Environment.Blackout.BlackoutTrigger
-  onBreakerThrown: 1
+  cutPowerOnBreakerThrown: 0
   allowed: 1
   delaySeconds: 1.1
   holdSeconds: 60
