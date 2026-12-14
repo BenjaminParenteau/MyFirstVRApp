@@ -1,4 +1,5 @@
 using HighStakes.Core;
+using HighStakes.Environment.Audio;
 using TMPro;
 using UnityEngine;
 
@@ -23,6 +24,7 @@ namespace HighStakes.UI
         private IChipWallet wallet;
         private ICharacterTier tier;
         private float nextSearchTime;
+        private int tierIndex = WristDisplayLogic.UnknownTier;
 
         /// <summary>The wallet this watch found (null until one is loaded). Other watch parts read through here.</summary>
         public IChipWallet Wallet => wallet;
@@ -45,7 +47,7 @@ namespace HighStakes.UI
         private void OnDisable()
         {
             if (wallet != null) wallet.BalanceChanged -= OnBalanceChanged;
-            if (tier != null) tier.TierChanged -= OnTierChanged;
+            if (tier != null) tier.TierChanged -= OnTierEvent;
             wallet = null;
             tier = null;
         }
@@ -72,7 +74,11 @@ namespace HighStakes.UI
             if (tier == null)
             {
                 tier = Resolve<ICharacterTier>(tierSource);
-                if (tier != null) tier.TierChanged += OnTierChanged;
+                if (tier != null)
+                {
+                    tier.TierChanged += OnTierEvent;
+                    if (tier.Current != null) tierIndex = tier.Current.index; // the starting tier, heard silently
+                }
             }
         }
 
@@ -90,6 +96,16 @@ namespace HighStakes.UI
         }
 
         private void OnBalanceChanged(int balance) => SetText(bankrollText, WristDisplayLogic.FormatChips(balance));
+
+        // The tier source reporting a change: the one place the tier-up sting fires (Refresh only redraws the text).
+        private void OnTierEvent(TierDefinition newTier)
+        {
+            int next = newTier != null ? newTier.index : WristDisplayLogic.UnknownTier;
+            if (WristDisplayLogic.IsTierUp(tierIndex, next))
+                Soundscape.Play("ui.tier.up");
+            if (newTier != null) tierIndex = next;
+            OnTierChanged(newTier);
+        }
 
         private void OnTierChanged(TierDefinition newTier) => SetText(tierText, WristDisplayLogic.FormatTier(newTier != null ? newTier.displayName : null));
 

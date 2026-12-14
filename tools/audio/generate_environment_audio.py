@@ -11,11 +11,13 @@ the beds are eight seconds long.
 
 Two authoring decisions worth knowing before changing anything here:
 
-**Beds are rendered at authored relative levels, not normalised.** `save_wav` peak-normalises to -3 dBFS by
-default, which is right for one-shots — they are balanced in the game through `SoundCue.volume`. But every bed
-spec in `AudioBuilder` is `volume = 1.0`, so normalising would make the vault exactly as loud as the casino
-floor, and "near-silence in the vault" is the design (`Audio_SlotD_Zach.md` part 2). So beds go out with
-`norm=False` through `at_peak()`, and the numbers in `MUSIC` and `ROOMS` *are* the mix between areas.
+**Beds are set by average loudness, not by their peak.** `save_wav` peak-normalises to -3 dBFS by default, which
+is right for one-shots — they are balanced in the game through `SoundCue.volume`. Beds can't use it: every bed
+spec in `AudioBuilder` is `volume = 1.0`, and peak-normalising makes a dense bed (a crowd) far louder to the ear
+than a sparse one (a hum) at the same peak. So each bed is scaled to an RMS target in `BED_RMS_DB` via
+`at_loudness()`, with the peak still capped — that keeps "near-silence in the vault" (`Audio_SlotD_Zach.md`
+part 2) and keeps every bed under speech so the Guide always reads. `BED_TRIM` and the peaks in `MUSIC`/`ROOMS`
+are now only the fallback for a bed with no RMS target.
 
 **The room tone is the map** (StyleGuide §11). Each of the six has one property that identifies it inside two
 seconds with your eyes shut, because in the blackout that is literally what it is for:
@@ -68,6 +70,46 @@ def at_peak(sig: np.ndarray, peak: float) -> np.ndarray:
     """Scale to an explicit peak, for the beds (see the module docstring on why they aren't normalised)."""
     m = float(np.max(np.abs(sig)))
     return sig if m < 1e-9 else sig * (peak / m)
+
+
+def at_loudness(sig: np.ndarray, rms_db: float, ceiling: float = 0.708) -> np.ndarray:
+    """Scale a bed to an average loudness instead of a peak (Ben's fix in b1b882a, ported here).
+
+    Setting a bed by its loudest sample makes a dense one (a crowd) several times louder than a sparse one (a
+    hum) at the same peak — which is how the casino floor ended up ~7 dB above the VIP lounge and loud enough to
+    bury the Guide. RMS is what the ear actually integrates, so the beds sit in a predictable relationship to
+    each other and well under speech (~-20 dBFS). The peak is still capped, so a transient-heavy bed lands a
+    little under its target rather than clipping.
+    """
+    x = np.asarray(sig, dtype=np.float64)
+    rms = float(np.sqrt(np.mean(x * x)))
+    x = x * (10.0 ** (rms_db / 20.0) / max(rms, 1e-9))
+    peak = float(np.max(np.abs(x)))
+    return x * (ceiling / peak) if peak > ceiling else x
+
+
+# Average loudness in dBFS per bed, before the bus (Music 0.7, Ambience 0.8). A bed with a target here is set by
+# loudness; anything without one falls back to its authored peak in MUSIC/ROOMS times BED_TRIM.
+BED_RMS_DB = {
+    "MUS_Floor": -28.0,
+    "MUS_Tense": -29.0,
+    "MUS_Vault": -32.0,
+    "MUS_Lobby": -25.0,        # alone on the start screen, nothing to sit under
+    "MUS_Blackout": -36.0,
+    "AMB_CasinoFloor": -29.0,  # the busiest room, but only just
+    "AMB_Vip": -31.0,
+    "AMB_Hallway": -31.0,
+    "AMB_BackOfHouse": -30.0,
+    "AMB_Vault": -31.0,
+    "AMB_Street": -30.0,
+}
+
+
+def bed(make, peak: float, name: str) -> np.ndarray:
+    """One finished bed: looped, then set by loudness if it has a target, else by its authored peak."""
+    sig = loopable(make(), BLEND)
+    target = BED_RMS_DB.get(name)
+    return at_loudness(sig, target) if target is not None else at_peak(sig, peak * BED_TRIM)
 
 
 def wobble(dur: float, seed: int, rate: float = 0.8, depth: float = 0.4) -> np.ndarray:
@@ -658,15 +700,13 @@ LOOPS = {
 def render() -> None:
     paths = []
 
-    print(f"music beds (mus.) — stereo, streamed, authored at relative levels (trim {BED_TRIM:.2f})")
+    print("music beds (mus.) — stereo, streamed, set by average loudness (see BED_RMS_DB)")
     for name, (make, peak) in MUSIC.items():
-        paths.append(save_wav(f"{FOLDER}/{name}.wav", at_peak(loopable(make(), BLEND), peak * BED_TRIM),
-                              stereo=True, norm=False))
+        paths.append(save_wav(f"{FOLDER}/{name}.wav", bed(make, peak, name), stereo=True, norm=False))
 
     print("\nroom tones (amb.) — the map the blackout navigates by")
     for name, (make, peak) in ROOMS.items():
-        paths.append(save_wav(f"{FOLDER}/{name}.wav", at_peak(loopable(make(), BLEND), peak * BED_TRIM),
-                              stereo=True, norm=False))
+        paths.append(save_wav(f"{FOLDER}/{name}.wav", bed(make, peak, name), stereo=True, norm=False))
 
     print("\nfootsteps (env.step.*) — four variants each")
     for name, (make, seed) in STEPS.items():

@@ -1,6 +1,8 @@
 using HighStakes.Environment;
+using HighStakes.Environment.Audio;
 using TMPro;
 using UnityEngine;
+using UnityEngine.XR;
 
 namespace HighStakes.UI
 {
@@ -19,14 +21,28 @@ namespace HighStakes.UI
         [SerializeField] TMP_Text moveLabel;
         [SerializeField] TMP_Text turnLabel;
         [SerializeField] TMP_Text noteText;
+        [Tooltip("The 'which stick does what' line on the title hologram; follows the MOVE choice.")]
+        [SerializeField] TMP_Text controlsText;
 
         ComfortSettings settings;
 
         void OnEnable()
         {
             settings = ComfortSettings.Instance != null ? ComfortSettings.Instance : FindFirstObjectByType<ComfortSettings>();
+            if (settings != null) settings.Changed += OnChanged;
             Refresh(-1);
         }
+
+        // ComfortSettings loads the saved choices in its own Awake, which may run after this OnEnable.
+        void Start() => Refresh(-1);
+
+        void OnDisable()
+        {
+            if (settings != null) settings.Changed -= OnChanged;
+        }
+
+        // The notebook's SETTINGS rows change the same choices; keep the console's labels in step.
+        void OnChanged(ComfortChoices _) => Refresh(-1);
 
         public void ToggleMove() => Press(SettingsLogic.Move);
 
@@ -34,7 +50,8 @@ namespace HighStakes.UI
 
         void Press(int row)
         {
-            if (settings != null) settings.Toggle(row);
+            Soundscape.Play("ui.start.select");
+            if (settings != null) settings.Toggle(row);   // raises Changed -> Refresh(-1); the line below adds the note
             Refresh(row);
         }
 
@@ -42,11 +59,12 @@ namespace HighStakes.UI
         {
             var flow = SceneFlow.Instance;
             if (flow == null) return;
-            flow.Begin(() =>
+            bool started = flow.Begin(() =>
             {
                 DoorPortal.MoveRig(startPoint);
                 lobby.SetActive(false);
             });
+            if (started) Soundscape.Play("ui.start.confirm");   // a second pull during the fade stays quiet
         }
 
         public void Quit()
@@ -65,6 +83,7 @@ namespace HighStakes.UI
             turnLabel.text = SettingsLogic.Label(choices, SettingsLogic.Turn);
             noteText.text = pressed >= 0 ? SettingsLogic.Describe(choices, pressed)
                 : "Choose how you move and turn, then press START NIGHT.";
+            if (controlsText != null) controlsText.text = SettingsLogic.HowToMove(choices, XRSettings.isDeviceActive);
         }
     }
 }

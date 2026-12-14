@@ -1,4 +1,5 @@
 using HighStakes.Dialogue;
+using HighStakes.Environment.Audio;
 using TMPro;
 using UnityEngine;
 
@@ -39,7 +40,10 @@ namespace HighStakes.UI
 
             var line = voice != null ? voice.CurrentLine : null;
             if (line != shown)
+            {
+                if (line != null) Soundscape.Play("ui.watch.alert");
                 Show(line);
+            }
             if (line == null)
                 return;
 

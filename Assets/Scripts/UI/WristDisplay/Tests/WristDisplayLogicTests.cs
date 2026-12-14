@@ -89,11 +89,41 @@ namespace HighStakes.UI.Tests
         }
 
         [Test]
+        public void ShouldShowFace_JustPastMaxDistance_KeepsCurrentState()
+        {
+            // 0.65 m is past 0.6 but inside the 15% hold: a face that is up stays up, one that is down stays down
+            Assert.IsFalse(WristDisplayLogic.ShouldShowFace(false, 1f, 0.65f, Show, Hide, MaxDistance));
+            Assert.IsTrue(WristDisplayLogic.ShouldShowFace(true, 1f, 0.65f, Show, Hide, MaxDistance));
+        }
+
+        [Test]
         public void ShouldShowFace_BetweenThresholds_KeepsCurrentState()
         {
             // 0.7 is between hide (0.6) and show (0.8): no flicker either way
             Assert.IsFalse(WristDisplayLogic.ShouldShowFace(false, 0.7f, 0.3f, Show, Hide, MaxDistance));
             Assert.IsTrue(WristDisplayLogic.ShouldShowFace(true, 0.7f, 0.3f, Show, Hide, MaxDistance));
+        }
+
+        [TestCase(0, 1)]
+        [TestCase(1, 3)]
+        public void IsTierUp_HigherTier_IsTrue(int previous, int next)
+        {
+            Assert.IsTrue(WristDisplayLogic.IsTierUp(previous, next));
+        }
+
+        [TestCase(1, 1)]
+        [TestCase(2, 1)]
+        public void IsTierUp_SameOrLowerTier_IsFalse(int previous, int next)
+        {
+            Assert.IsFalse(WristDisplayLogic.IsTierUp(previous, next));
+        }
+
+        [Test]
+        public void IsTierUp_UnknownEitherSide_IsFalse()
+        {
+            // The starting tier the watch first learns about must not play the sting
+            Assert.IsFalse(WristDisplayLogic.IsTierUp(WristDisplayLogic.UnknownTier, 0));
+            Assert.IsFalse(WristDisplayLogic.IsTierUp(0, WristDisplayLogic.UnknownTier));
         }
     }
 }

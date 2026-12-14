@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using HighStakes.Environment.Audio;
 using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
@@ -83,6 +84,7 @@ namespace HighStakes.Environment
 
         void Travel(XROrigin origin)
         {
+            Soundscape.PlayAt("env.door.open", transform.position);
             if (TryGetArrival(targetId, out var arrivalPoint))
             {
                 s_blockedUntil = Time.time + Cooldown;

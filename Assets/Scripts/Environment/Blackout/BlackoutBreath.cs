@@ -29,13 +29,21 @@ namespace HighStakes.Environment.Blackout
         [Tooltip("Distance that counts as 'pressed in' and raises stress (m). Matches the proximity tone's near band.")]
         [SerializeField, Min(0.1f)] private float crowdedDistance = 0.9f;
 
-        [Tooltip("Layers that count as solid.")]
-        [SerializeField] private LayerMask solid = ~(1 << 31);
+        [Tooltip("Layers that count as solid. Not 2 (Ignore Raycast: the rig's own CharacterController, which is " +
+                 "always within reach of the head), not 5 (UI) and not 31 (teleport aim).")]
+        [SerializeField] private LayerMask solid = ~((1 << 31) | (1 << 2) | (1 << 5));
 
         /// <summary>
         /// Player preference, settable from Pak's AUDIO page. Starts from the serialized default.
         /// </summary>
-        public static bool Allowed { get; set; } = true;
+        public static bool Allowed
+        {
+            get => allowed;
+            set { allowed = value; preferenceSet = true; }
+        }
+
+        static bool allowed = true;
+        static bool preferenceSet;
 
         /// <summary>Current stress, 0..1. Readable so the Guide or a future suspicion system can use it.</summary>
         public static float StressLevel { get; private set; }
@@ -47,7 +55,7 @@ namespace HighStakes.Environment.Blackout
 
         void OnEnable()
         {
-            Allowed = enabledByDefault;
+            if (!preferenceSet) allowed = enabledByDefault;   // the serialized default, until the player chooses
             stress = 0f;
             StressLevel = 0f;
             cycleStartedAt = -1f;

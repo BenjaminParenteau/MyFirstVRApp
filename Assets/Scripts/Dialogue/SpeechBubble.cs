@@ -1,3 +1,4 @@
+using HighStakes.Environment.Audio;
 using Unity.XR.CoreUtils;
 using UnityEngine;
 
@@ -11,6 +12,8 @@ namespace HighStakes.Dialogue
     {
         [SerializeField] GameObject bubble;
         [SerializeField] TMPro.TMP_Text text;
+        [Tooltip("Sound when the bubble appears. Set a different cue per prefab rather than editing this file; empty = silent.")]
+        [SerializeField] string cueId = "ui.bubble";
 
         float hideAt;
         Transform eyes;
@@ -21,6 +24,7 @@ namespace HighStakes.Dialogue
         {
             text.text = line;
             hideAt = Time.time + seconds;
+            if (!bubble.activeSelf && !string.IsNullOrEmpty(cueId)) Soundscape.Play(cueId);
             bubble.SetActive(true);
         }
 

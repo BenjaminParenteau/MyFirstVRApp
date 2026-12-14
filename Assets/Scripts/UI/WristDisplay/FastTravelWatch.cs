@@ -1,4 +1,5 @@
 using HighStakes.Environment;
+using HighStakes.Environment.Audio;
 using HighStakes.TableGames;
 using TMPro;
 using UnityEngine;
@@ -109,9 +110,14 @@ namespace HighStakes.UI
         {
             var travel = FastTravel.Instance;
             if (travel == null) return;
-            if (travel.TravelTo(row)) return;
+            if (travel.TravelTo(row))
+            {
+                Soundscape.Play("ui.travel");
+                return;
+            }
 
             // Refused: say why rather than letting the press look broken.
+            Soundscape.Play("ui.press.deny");
             if (reply == null) return;
             reply.text = travel.LastRefusal ?? string.Empty;
             reply.color = locked;

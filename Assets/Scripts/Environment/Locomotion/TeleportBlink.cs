@@ -1,3 +1,4 @@
+using HighStakes.Environment.Audio;
 using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion;
@@ -62,6 +63,7 @@ namespace HighStakes.Environment
 
             // One soft step on landing, paired with the fade. Without it a teleport has no weight at all, and
             // in the blackout it is the only confirmation the player actually went somewhere.
+            // (Land() plays env.teleport.arrive itself and resets the stride.)
             Audio.FootstepAudio.Landed();
         }
 

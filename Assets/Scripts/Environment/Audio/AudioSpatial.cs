@@ -32,6 +32,10 @@ namespace HighStakes.Environment.Audio
             source.spatializePostEffects = false;
             source.bypassReverbZones = false;
             source.playOnAwake = false;
+            // Quest mixes 32 real voices. When they run out, Unity drops the lowest priority (highest number) first:
+            // loops (the beacon, the proximity tone) outrank one-shots, so a burst of sonar returns can't silence
+            // the sound the player is navigating by.
+            source.priority = cue.loop ? 64 : 128;
 
             if (cue.spatial)
             {
@@ -67,6 +71,7 @@ namespace HighStakes.Environment.Audio
             source.minDistance = 1f;
             source.maxDistance = 500f;
             source.bypassReverbZones = true;   // a bed is already the sound of the room; don't reverb it again
+            source.priority = 0;               // the room tone is the blackout's map: never the voice that gets dropped
         }
     }
 }

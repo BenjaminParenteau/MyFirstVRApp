@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using HighStakes.Core;
+using HighStakes.Environment.Audio;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -100,9 +101,15 @@ namespace HighStakes.UI
             {
                 string key = entries[selected].Id;
                 if (NotebookLogic.SameKey(key, pickups.HeldKey))
+                {
                     pickups.PutAway();
+                    Soundscape.Play("ui.notebook.item");
+                }
                 else if (pickups.TakeOut(key))
-                    book.SetOpen(false);
+                {
+                    Soundscape.Play("ui.notebook.item");
+                    book.SetOpen(false, withSound: false);   // the take-out sound covers it; two cues at once just blur
+                }
                 Refresh();
             }
         }

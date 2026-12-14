@@ -112,6 +112,7 @@ public static class AudioBuilder
     /// </summary>
     static int ImportClips()
     {
+        AssetDatabase.Refresh();   // the generator writes wavs behind Unity's back; import them before looking
         if (!Directory.Exists(ClipFolder))
         {
             Debug.Log($"[Audio] No clips yet at {ClipFolder} — run " +

@@ -21,6 +21,18 @@ namespace HighStakes.Environment.Audio.Tests
             }
         }
 
+        [TestCase("amb.casino_floor", true)]
+        [TestCase("mus.lobby", true)]
+        [TestCase("amb.vault", true)]
+        [TestCase("dark.beacon", false)]
+        [TestCase("amb.street", false)]
+        [TestCase("", false)]
+        [TestCase(null, false)]
+        public void IsAreaBed_OnlyTheBedsAnAreaPlays(string cueId, bool expected)
+        {
+            Assert.AreEqual(expected, SoundscapeLogic.IsAreaBed(cueId));
+        }
+
         [Test]
         public void BedsUseSlotDsNamespaces()
         {

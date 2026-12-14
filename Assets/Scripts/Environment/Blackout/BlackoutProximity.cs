@@ -22,8 +22,9 @@ namespace HighStakes.Environment.Blackout
         [Tooltip("Beyond this the tone is silent (m). Keep it short, or an interior is wall-to-wall tone.")]
         [SerializeField, Min(0.2f)] private float far = 1.6f;
 
-        [Tooltip("Layers that count as solid. Everything except the aim-only teleport layer (31).")]
-        [SerializeField] private LayerMask solid = ~(1 << 31);
+        [Tooltip("Layers that count as solid: everything except teleport aim (31), UI (5) and the rig's own " +
+                 "CharacterController (2, Ignore Raycast).")]
+        [SerializeField] private LayerMask solid = ~((1 << 31) | (1 << 2) | (1 << 5));
 
         /// <summary>Times the player has come within <c>near</c> of something this run.</summary>
         public static int BumpCount { get; private set; }
@@ -58,22 +59,21 @@ namespace HighStakes.Environment.Blackout
                 return;
             }
 
+            // Yaw only: following head pitch would point the "forward" probe at the floor whenever the player looks
+            // down or sits, and the tone would never stop.
+            var yaw = Quaternion.Euler(0f, head.transform.eulerAngles.y, 0f);
             float nearest = far;
             for (int i = 0; i < Probes.Length; i++)
             {
-                Vector3 dir = head.transform.TransformDirection(Probes[i].normalized);
+                Vector3 dir = yaw * Probes[i].normalized;
                 if (Physics.Raycast(head.transform.position, dir, out var hit, far, solid, QueryTriggerInteraction.Ignore))
                     nearest = Mathf.Min(nearest, hit.distance);
             }
 
             float volume = BlackoutLogic.ProximityVolume(nearest, near, far);
-            if (volume <= 0.001f)
-            {
-                StopTone();
-                wasBumping = false;
-                return;
-            }
 
+            // The loop runs for the whole blackout and is only turned up and down: starting and stopping it at the
+            // edge of the range would create and destroy an emitter every time the player brushes past a wall.
             if (!tone.IsPlaying)
                 tone = Soundscape.Loop("dark.proximity", head.transform);
 
